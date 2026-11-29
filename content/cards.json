@@ -1,1788 +1,6 @@
 {
-  "updated": "2026-11-28",
+  "updated": "2026-11-29",
   "cards": [
-    {
-      "id": "d20261110-estat-01",
-      "cat": "estat",
-      "topic": "Validação: treino, validação, teste e CV",
-      "kind": "quiz",
-      "mode": "reuniao",
-      "ctx": {
-        "who": "Diretora de produto",
-        "say": "O modelo de churn tem 94% de acerto na validação cruzada, mas só 78% no mês seguinte. Por que eu deveria confiar nele?"
-      },
-      "q": "Diretora de produto diz: \"O modelo de churn tem 94% de acerto na validação cruzada, mas só 78% no mês seguinte. Por que eu deveria confiar nele?\" Qual a melhor resposta?",
-      "opts": [
-        "Por enquanto não deveria: a queda de 16 pontos indica que a validação misturou o tempo. Refaço com split temporal (treino até outubro, teste em novembro) e passo a reportar o número da janela futura como o real.",
-        "O mês seguinte foi atípico, o 94% vale.",
-        "Aumento o número de folds para 10.",
-        "Treino de novo com mais dados e esperamos."
-      ],
-      "why": "94 − 78 = 16 pontos de diferença. Em dados com tempo, embaralhar deixa o treino ver o futuro. Validação precisa imitar o uso real: treinar no passado e testar no que vem depois.",
-      "pro": "O 94% veio de validação embaralhada; refaço com split temporal e o número real é o da janela futura."
-    },
-    {
-      "id": "d20261110-estat-02",
-      "cat": "estat",
-      "topic": "Validação: treino, validação, teste e CV",
-      "kind": "chain",
-      "mode": "entrevista",
-      "ctx": {
-        "who": "Gestor de risco",
-        "say": "Você tem 12 meses de dados de inadimplência para construir um modelo."
-      },
-      "steps": [
-        {
-          "q": "Como divide treino, validação e teste?",
-          "opts": [
-            "Por tempo: treino nos 8 primeiros meses, validação nos 2 seguintes e teste nos 2 últimos, sem tocar até o fim.",
-            "Aleatório 60/20/20.",
-            "O teste são os 2 primeiros meses.",
-            "Uso tudo na validação cruzada e reporto a média."
-          ],
-          "why": "Em crédito o futuro é diferente do passado. O teste nos meses finais imita a produção e fica intocado até a avaliação final."
-        },
-        {
-          "q": "Você ajustou hiperparâmetros olhando o teste 15 vezes. Qual o problema?",
-          "opts": [
-            "O teste virou validação: a estimativa final fica otimista. Preciso de um holdout novo ou CV aninhado.",
-            "Nenhum, é só mais ajuste.",
-            "Só é problema com mais de 30 tentativas.",
-            "Resolve usando menos hiperparâmetros."
-          ],
-          "why": "Cada olhada no teste vaza informação para as decisões. Depois de 15 ajustes, o número reflete sorte e escolha, não generalização."
-        },
-        {
-          "q": "O mesmo cliente aparece em várias linhas. Como isso afeta o CV?",
-          "opts": [
-            "Linhas do mesmo cliente em treino e validação vazam informação; uso GroupKFold por cliente.",
-            "Não afeta se o embaralhamento for aleatório.",
-            "Removo os clientes repetidos.",
-            "Aumento o k para 20."
-          ],
-          "why": "O modelo memoriza o cliente e acerta o mesmo cliente na validação. Agrupar por cliente impede que ele apareça nos dois lados."
-        }
-      ],
-      "pro": "Divido por tempo, deixo o teste intocado até o fim e agrupo por cliente quando ele aparece em várias linhas."
-    },
-    {
-      "id": "d20261110-estat-03",
-      "cat": "estat",
-      "topic": "Validação: treino, validação, teste e CV",
-      "kind": "quiz",
-      "mode": "codigo",
-      "q": "Qual o problema neste código?",
-      "code": "from sklearn.model_selection import cross_val_score\nfrom sklearn.preprocessing import StandardScaler\nsc = StandardScaler().fit(X)\nXs = sc.transform(X)\nprint(cross_val_score(model, Xs, y, cv=5).mean())",
-      "opts": [
-        "O scaler foi ajustado com todos os dados, inclusive os folds de validação; o certo é Pipeline(StandardScaler, model) dentro do cross_val_score.",
-        "cross_val_score não aceita dados padronizados.",
-        "cv=5 é pouco para validar.",
-        "Falta chamar model.fit antes."
-      ],
-      "why": "Média e desvio calculados com todos os dados deixam informação dos folds de validação vazar para o treino. No Pipeline, o scaler é reajustado só com o treino de cada fold.",
-      "pro": "Todo pré-processamento que aprende dos dados entra no Pipeline, para ser ajustado só com o treino de cada fold."
-    },
-    {
-      "id": "d20261110-estat-04",
-      "cat": "estat",
-      "topic": "Validação: treino, validação, teste e CV",
-      "kind": "quiz",
-      "mode": "bolso",
-      "q": "Teste com 400 casos e acerto de 90%. Qual a margem de erro aproximada do IC de 95%?",
-      "opts": [
-        "Cerca de ±3 pontos (1,96 × √(0,9 × 0,1 / 400) ≈ 2,9)",
-        "Cerca de ±1,5 ponto",
-        "Cerca de ±9 pontos",
-        "Cerca de ±0,3 ponto"
-      ],
-      "why": "Erro padrão = √(0,09 / 400) = 0,015. Multiplicado por 1,96 dá 0,029, ou 2,9 pontos. Com 100 casos a margem seria o dobro: ±5,9.",
-      "pro": "Com 400 casos de teste e 90% de acerto, a margem de 95% é de uns 3 pontos, então diferenças menores que isso são ruído."
-    },
-    {
-      "id": "d20261110-estat-05",
-      "cat": "estat",
-      "topic": "Validação: treino, validação, teste e CV",
-      "kind": "flip",
-      "mode": "entrevista",
-      "q": "Explique a diferença entre conjunto de validação e de teste para um gestor.",
-      "ans": "A validação é onde eu escolho: comparo modelos e ajusto parâmetros olhando esse resultado, quantas vezes precisar. O teste é a prova final: uso uma vez, no fim, para estimar como o modelo vai se sair em produção. Se eu mexer no modelo depois de olhar o teste, ele vira validação e o número fica otimista. Por isso o teste fica trancado, de preferência com dados mais recentes.",
-      "pro": "Validação serve para eu escolher; teste serve para estimar o resultado real, e só o olho uma vez, no final."
-    },
-    {
-      "id": "d20261110-estat-06",
-      "cat": "estat",
-      "topic": "Métricas de classificação e threshold",
-      "kind": "quiz",
-      "mode": "reuniao",
-      "ctx": {
-        "who": "PM de risco",
-        "say": "O modelo de fraude acerta 99,5% das transações. Está ótimo, certo?"
-      },
-      "q": "PM de risco diz: \"O modelo de fraude acerta 99,5% das transações. Está ótimo, certo?\" Qual a melhor resposta?",
-      "opts": [
-        "Ainda não sabemos: se só 0,5% são fraude, um modelo que nunca acusa nada já acerta 99,5%. Preciso do recall e da precisão: por exemplo, pegar 60 de 100 fraudes gerando 40 alertas falsos dá 60% de recall e 60% de precisão.",
-        "Sim, 99,5% é excelente.",
-        "Depende só da AUC, não de acerto.",
-        "Acerto alto prova que o recall também é alto."
-      ],
-      "why": "Com prevalência de 0,5%, prever sempre 'não fraude' acerta 99,5% e pega 0% das fraudes. Com 60 verdadeiros positivos, 40 falsos e 40 fraudes perdidas: precisão 60/100 e recall 60/100.",
-      "pro": "Com fraude rara, acurácia de 99,5% não diz nada; me importa quantas fraudes pegamos e quantos alertas são falsos."
-    },
-    {
-      "id": "d20261110-estat-07",
-      "cat": "estat",
-      "topic": "Métricas de classificação e threshold",
-      "kind": "chain",
-      "mode": "entrevista",
-      "ctx": {
-        "who": "Gestor de crédito",
-        "say": "Vamos definir o ponto de corte do modelo de calote."
-      },
-      "steps": [
-        {
-          "q": "Calote não detectado custa R$ 5.000; recusar bom cliente custa R$ 500 de margem. Que corte usa?",
-          "opts": [
-            "Recusar quando a probabilidade de calote passar de cerca de 9% (500 ÷ 5.500), o ponto de equilíbrio dos custos.",
-            "Usar 0,5, o padrão do modelo.",
-            "O corte que maximiza a acurácia.",
-            "Recusar os 10% piores do ranking."
-          ],
-          "why": "Aprovar custa p × 5.000; recusar custa (1 − p) × 500. Iguais em p = 500 ÷ 5.500 ≈ 9,1%. Acima disso, recusar sai mais barato."
-        },
-        {
-          "q": "Subindo o threshold, o que acontece com precisão e recall?",
-          "opts": [
-            "Em geral a precisão sobe e o recall cai: menos alertas, mais confiáveis, e mais casos reais escapam.",
-            "Os dois sobem.",
-            "Os dois caem.",
-            "O recall sobe e a precisão cai."
-          ],
-          "why": "Threshold maior exige mais certeza para marcar positivo. Sobram só os casos mais claros (precisão) e ficam de fora os limítrofes (recall)."
-        },
-        {
-          "q": "AUC de 0,88 já diz qual threshold usar?",
-          "opts": [
-            "Não: a AUC mede o ranking em todos os pontos; o corte depende do custo e da capacidade operacional, como 200 revisões por dia.",
-            "Sim, o ponto mais perto do canto da curva.",
-            "Sim, AUC 0,88 equivale a 88% de acerto.",
-            "Sim, usa-se 0,88 como threshold."
-          ],
-          "why": "A AUC resume a qualidade do ranking, mas não escolhe o ponto. A decisão vem do custo dos erros e do quanto o time consegue tratar."
-        }
-      ],
-      "pro": "Escolho o threshold pelo custo dos erros e pela capacidade do time, não pelo 0,5 padrão nem pela AUC."
-    },
-    {
-      "id": "d20261110-estat-08",
-      "cat": "estat",
-      "topic": "Métricas de classificação e threshold",
-      "kind": "quiz",
-      "mode": "codigo",
-      "q": "O que o código imprime e como ler (Métricas de classificação e threshold)?",
-      "code": "from sklearn.metrics import precision_score, recall_score\ny_true = [1,0,0,0,1,0,0,0,0,0]\ny_pred = [1,1,1,0,0,0,0,0,0,0]\nprint(precision_score(y_true, y_pred), recall_score(y_true, y_pred))",
-      "opts": [
-        "0.333... e 0.5: de 3 alertas só 1 é real, e pegamos 1 dos 2 positivos reais.",
-        "0.5 e 0.333...: precisão e recall trocados.",
-        "0.7 e 0.7: é a acurácia.",
-        "1.0 e 0.5: o único alerta certo conta como precisão total."
-      ],
-      "why": "Verdadeiros positivos: 1. Falsos positivos: 2. Falsos negativos: 1. Precisão = 1/3 = 0,33; recall = 1/2 = 0,5. A acurácia seria 7/10 = 0,7, escondendo o problema.",
-      "pro": "Precisão é quanto do que o modelo marcou é real; recall é quanto do real o modelo achou, e acurácia esconde os dois."
-    },
-    {
-      "id": "d20261110-estat-09",
-      "cat": "estat",
-      "topic": "Métricas de classificação e threshold",
-      "kind": "quiz",
-      "mode": "bolso",
-      "q": "Prevalência de 1%, sensibilidade de 90% e especificidade de 90%. Qual a precisão do alerta?",
-      "opts": [
-        "Cerca de 8%",
-        "90%",
-        "50%",
-        "1%"
-      ],
-      "why": "Em 10.000 casos: 100 positivos, dos quais 90 são pegos; 9.900 negativos, dos quais 10% (990) viram falso alarme. Precisão = 90 ÷ (90 + 990) = 8,3%.",
-      "pro": "Com doença ou fraude rara, mesmo 90% de sensibilidade e especificidade dão só uns 8% de precisão, porque os falsos alarmes superam os acertos.",
-      "chart": {
-        "type": "bar",
-        "title": "Alertas em 10.000 casos (prevalência 1%)",
-        "labels": [
-          "Verdadeiros",
-          "Falsos"
-        ],
-        "series": [
-          {
-            "name": "Alertas",
-            "values": [
-              90,
-              990
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "d20261110-estat-10",
-      "cat": "estat",
-      "topic": "Métricas de classificação e threshold",
-      "kind": "flip",
-      "mode": "entrevista",
-      "q": "Como você escolhe entre priorizar precisão ou recall em um projeto?",
-      "ans": "Parto do custo de cada erro e da capacidade de ação. Em manutenção preditiva, perder uma falha (falso negativo) pode custar uma parada de milhões, então priorizo recall, aceitando alertas extras até o ponto em que a equipe de campo consegue inspecionar. Em cobrança, onde cada contato custa, priorizo precisão. Defino o corte com o negócio em reais por erro, valido no teste e revisito quando o custo muda.",
-      "pro": "Escolho precisão ou recall pelo custo de cada tipo de erro e pelo que o time consegue tratar, convertendo em reais com o negócio."
-    },
-    {
-      "id": "d20261110-estat-11",
-      "cat": "estat",
-      "topic": "Estatística descritiva e distribuições",
-      "kind": "quiz",
-      "mode": "reuniao",
-      "ctx": {
-        "who": "CFO",
-        "say": "O ticket médio subiu de R$ 120 para R$ 150. Ótimo, né?"
-      },
-      "q": "CFO diz: \"O ticket médio subiu de R$ 120 para R$ 150. Ótimo, né?\" Qual a melhor resposta?",
-      "opts": [
-        "Pode ser só poucos pedidos enormes puxando a média. Preciso ver a mediana e os percentis: se a mediana ficou em R$ 95 e dois pedidos de R$ 20 mil causaram a alta, o cliente típico não mudou.",
-        "Sim, subiu 25%, vamos comunicar.",
-        "Depende do desvio-padrão apenas.",
-        "A média sempre representa o cliente típico."
-      ],
-      "why": "150 ÷ 120 = +25%. Média é sensível a valores extremos; mediana e percentis mostram o cliente típico. Dois pedidos de R$ 20 mil em 2.000 pedidos já somam R$ 20 por pedido na média.",
-      "pro": "Antes de comemorar a média, olho a mediana e os percentis, porque poucos pedidos enormes podem explicar a alta."
-    },
-    {
-      "id": "d20261110-estat-12",
-      "cat": "estat",
-      "topic": "Estatística descritiva e distribuições",
-      "kind": "chain",
-      "mode": "entrevista",
-      "ctx": {
-        "who": "Gestor de suporte",
-        "say": "O tempo de resposta do suporte tem média de 4 h e mediana de 1,5 h."
-      },
-      "steps": [
-        {
-          "q": "O que isso sugere sobre a distribuição?",
-          "opts": [
-            "Assimetria à direita (cauda longa): poucos tickets muito demorados puxam a média para cima.",
-            "Distribuição simétrica.",
-            "Erro nos dados.",
-            "A mediana está errada, deveria ser igual à média."
-          ],
-          "why": "Média muito acima da mediana indica cauda longa à direita. Metade dos tickets sai em até 1,5 h, e alguns bem lentos elevam a média."
-        },
-        {
-          "q": "O que você reporta ao diretor?",
-          "opts": [
-            "Mediana e P90, por exemplo: metade resolvida em 1,5 h e 90% em até 12 h, com a média como apoio.",
-            "Só a média.",
-            "Só o tempo máximo.",
-            "Só o desvio-padrão."
-          ],
-          "why": "Percentis descrevem a experiência típica e a ruim. A média sozinha não representa nem o cliente comum nem o pior caso."
-        },
-        {
-          "q": "Um teste t para comparar duas médias é seguro aqui?",
-          "opts": [
-            "Com n grande o teorema central ajuda, mas a cauda pesada exige cuidado; considero bootstrap ou transformação logarítmica e comparo também a mediana.",
-            "Nunca é seguro com qualquer n.",
-            "Sim, sempre.",
-            "Só se o teste de normalidade der p > 0,05."
-          ],
-          "why": "Com amostras grandes a média amostral tende à normal, mas outliers instabilizam a variância. Bootstrap e log tratam a assimetria sem pressupostos fortes."
-        }
-      ],
-      "pro": "Quando a média passa bem da mediana tenho cauda longa, e passo a reportar mediana e percentis no lugar da média."
-    },
-    {
-      "id": "d20261110-estat-13",
-      "cat": "estat",
-      "topic": "Estatística descritiva e distribuições",
-      "kind": "quiz",
-      "mode": "codigo",
-      "q": "O que o código imprime e o que isso mostra?",
-      "code": "import numpy as np\nx = np.array([10, 12, 11, 13, 200])\nprint(np.mean(x), np.median(x))",
-      "opts": [
-        "49.2 e 12.0: um único valor extremo arrasta a média, mas quase não move a mediana.",
-        "12.0 e 49.2.",
-        "49.2 e 11.0.",
-        "246.0 e 12.0."
-      ],
-      "why": "Soma = 246, dividida por 5 dá 49,2. Ordenados, os valores são 10, 11, 12, 13, 200, e o do meio é 12. A mediana é robusta a extremos; a média não.",
-      "pro": "Um outlier arrasta a média e mal mexe na mediana, por isso em dado assimétrico eu mostro as duas."
-    },
-    {
-      "id": "d20261110-estat-14",
-      "cat": "estat",
-      "topic": "Estatística descritiva e distribuições",
-      "kind": "quiz",
-      "mode": "bolso",
-      "q": "O tempo de entrega tem média de 40 min e desvio-padrão de 8 min, aproximadamente normal. Que faixa cobre cerca de 95% das entregas?",
-      "opts": [
-        "De 24 a 56 min (média ± 2 desvios)",
-        "De 32 a 48 min",
-        "De 16 a 64 min",
-        "De 36 a 44 min"
-      ],
-      "why": "Pela regra empírica, ±1 desvio cobre 68%, ±2 cobre 95% e ±3 cobre 99,7%. 40 − 16 = 24 e 40 + 16 = 56. A faixa de 16 a 64 é ±3 desvios.",
-      "pro": "Em distribuição aproximadamente normal, média mais ou menos dois desvios cobre uns 95% dos casos."
-    },
-    {
-      "id": "d20261110-estat-15",
-      "cat": "estat",
-      "topic": "Estatística descritiva e distribuições",
-      "kind": "flip",
-      "mode": "entrevista",
-      "q": "Quando você prefere a mediana à média?",
-      "ans": "Quando a distribuição é assimétrica ou tem outliers que não representam o caso típico: renda, ticket, tempo de atendimento, tempo de entrega. A mediana diz o valor do cliente do meio; a média diz o total dividido igualmente e é a escolha certa para projetar receita total. Eu mostro as duas e, se divergem muito, explico por quê e acrescento P90 para a cauda.",
-      "pro": "Uso mediana para o caso típico quando há cauda longa, e média quando preciso do total; se divergem, mostro as duas."
-    },
-    {
-      "id": "d20261110-estat-16",
-      "cat": "estat",
-      "topic": "Intervalo de confiança e p-valor",
-      "kind": "quiz",
-      "mode": "reuniao",
-      "ctx": {
-        "who": "Diretor de produto",
-        "say": "O teste deu p = 0,04 para a nova tela de pagamento. Então há 96% de chance de a tela ser melhor, certo?"
-      },
-      "q": "Diretor de produto diz: \"O teste deu p = 0,04 para a nova tela de pagamento. Então há 96% de chance de a tela ser melhor, certo?\" Qual a melhor resposta?",
-      "opts": [
-        "Não: p = 0,04 diz que, sem efeito real, veríamos um resultado tão extremo em 4% dos testes. Não é a chance de a tela ser melhor. Olhe o intervalo do ganho: se for de +0,1 a +2,3 pontos, vale lançar com cautela.",
-        "Sim, 1 − 0,04 é a chance de ser melhor.",
-        "O p-valor é a probabilidade de o resultado ser acaso.",
-        "Com p < 0,05 o ganho é grande."
-      ],
-      "why": "O p-valor é P(dado tão extremo | sem efeito), não P(efeito | dado). Ele não mede o tamanho do ganho; o intervalo de confiança mostra quão grande ou pequeno o efeito pode ser.",
-      "pro": "O p-valor não é a chance de a tela ser melhor; olho o intervalo do ganho para decidir se compensa lançar."
-    },
-    {
-      "id": "d20261110-estat-17",
-      "cat": "estat",
-      "topic": "Intervalo de confiança e p-valor",
-      "kind": "chain",
-      "mode": "entrevista",
-      "ctx": {
-        "who": "Gestor de experimentação",
-        "say": "Teste de conversão: 4,0% contra 4,6%, 10 mil usuários por grupo."
-      },
-      "steps": [
-        {
-          "q": "O IC95% da diferença é de 0,1 a 1,1 ponto. Como você lê?",
-          "opts": [
-            "O efeito provável fica entre 0,1 e 1,1 ponto; exclui zero, então é significativo a 5%, mas o ganho pode ser pequeno; decido pelo custo de lançar.",
-            "Houve ganho de exatamente 0,6 ponto.",
-            "Há 95% de chance de a variante ser melhor.",
-            "Não é significativo porque o intervalo é largo."
-          ],
-          "why": "O intervalo exclui zero, então há evidência de efeito positivo. A largura mostra a incerteza: de um ganho mínimo a mais de 1 ponto."
-        },
-        {
-          "q": "O que significa corretamente um IC de 95%?",
-          "opts": [
-            "Um método que, repetido muitas vezes, contém o valor verdadeiro em 95% dos intervalos construídos.",
-            "95% de chance de o parâmetro estar neste intervalo exato.",
-            "95% dos dados estão dentro dele.",
-            "Margem de erro de 5%."
-          ],
-          "why": "A confiança está no procedimento, não neste intervalo isolado. Para o dia a dia, é aceitável dizer que o intervalo é a faixa plausível de efeito."
-        },
-        {
-          "q": "Você rodou 20 testes de métricas e um deu p = 0,03. Pode comemorar?",
-          "opts": [
-            "Com 20 testes a 5% se espera 1 falso positivo (20 × 0,05); corrijo (Bonferroni: 0,05 ÷ 20 = 0,0025) ou trato como hipótese a replicar.",
-            "Sim, p < 0,05 é significativo.",
-            "Sim, vale mais porque foi o único.",
-            "Não, p só vale com um teste por ano."
-          ],
-          "why": "Comparações múltiplas inflam falsos positivos. A correção de Bonferroni exige p < 0,0025 aqui; 0,03 não passa."
-        }
-      ],
-      "pro": "Leio o intervalo do efeito antes do p-valor, e com muitas métricas corrijo para comparações múltiplas."
-    },
-    {
-      "id": "d20261110-estat-18",
-      "cat": "estat",
-      "topic": "Intervalo de confiança e p-valor",
-      "kind": "quiz",
-      "mode": "codigo",
-      "q": "O que o resultado quer dizer?",
-      "code": "from scipy import stats\na = [102, 98, 101, 99, 100]\nb = [100, 100, 100, 100, 100]\nprint(stats.ttest_ind(a, b).pvalue)",
-      "opts": [
-        "p = 1.0 porque as médias são iguais (100 e 100); isso não prova equivalência, com n = 5 o teste tem pouco poder.",
-        "Prova que os dois grupos são iguais.",
-        "Erro: variância zero em b impede o teste.",
-        "Resultado significativo: p é maior que 0,05."
-      ],
-      "why": "As duas médias são 100, a estatística t é 0 e o p-valor é 1. Ausência de evidência não é evidência de ausência: com 5 pontos por grupo o teste só detectaria diferenças enormes.",
-      "pro": "p-valor alto não prova que os grupos são iguais; com amostra pequena o teste simplesmente não tem poder para enxergar a diferença."
-    },
-    {
-      "id": "d20261110-estat-19",
-      "cat": "estat",
-      "topic": "Intervalo de confiança e p-valor",
-      "kind": "quiz",
-      "mode": "bolso",
-      "q": "Para estimar uma proporção com margem de ±3 pontos (IC95%, pior caso p = 50%), qual o tamanho de amostra aproximado?",
-      "opts": [
-        "Cerca de 1.070 respondentes",
-        "Cerca de 385",
-        "Cerca de 100",
-        "Cerca de 10.000"
-      ],
-      "why": "n = 1,96² × 0,5 × 0,5 ÷ 0,03² = 0,9604 ÷ 0,0009 ≈ 1.067. Para ±5 pontos a conta dá 385. Dobrar a precisão custa 4 vezes mais amostra.",
-      "pro": "Uma pesquisa com margem de ±3 pontos pede uns 1.000 respondentes, e dobrar a precisão custa quatro vezes mais amostra."
-    },
-    {
-      "id": "d20261110-estat-20",
-      "cat": "estat",
-      "topic": "Intervalo de confiança e p-valor",
-      "kind": "flip",
-      "mode": "entrevista",
-      "q": "Explique p-valor para um diretor sem usar fórmula.",
-      "ans": "Imagine que a mudança não faz nada. O p-valor responde: nesse mundo, qual a chance de eu ver uma diferença tão grande quanto a que vi, só por sorte da amostra? Se for pequena, 3% por exemplo, fica difícil sustentar que foi sorte. Ele não diz o tamanho do ganho nem a chance de a mudança funcionar. Por isso mostro junto o intervalo do efeito em reais.",
-      "pro": "O p-valor mede quão surpreendente seria esse resultado se nada tivesse mudado; o tamanho do ganho eu mostro com o intervalo."
-    },
-    {
-      "id": "d20261110-modelo-01",
-      "cat": "modelo",
-      "topic": "Regressão linear e logística",
-      "kind": "quiz",
-      "mode": "trabalho",
-      "ctx": {
-        "who": "PM de growth",
-        "say": "O coeficiente de 'tempo no app' na logística deu 0,05. Isso é +5 pontos percentuais de chance de compra por minuto?"
-      },
-      "q": "PM de growth diz: \"O coeficiente de 'tempo no app' na logística deu 0,05. Isso é +5 pontos percentuais de chance de compra por minuto?\" Qual a melhor resposta?",
-      "opts": [
-        "Não: em logística o coeficiente é em log-odds. exp(0,05) ≈ 1,05, então cada minuto multiplica a razão de chances por 1,05, uns 5% nas odds. Em pontos percentuais depende do nível de partida.",
-        "Sim, 0,05 é 5 pontos percentuais por minuto.",
-        "Sim, é 5% a mais de probabilidade, sempre.",
-        "Coeficiente de logística não pode ser interpretado."
-      ],
-      "why": "Na regressão logística, o coeficiente atua no log da razão de chances. exp(0,05) = 1,051. O efeito na probabilidade varia: perto de 50% é maior do que perto de 1% ou 99%.",
-      "pro": "Em logística o coeficiente é log-odds: exp do coeficiente dá a razão de chances, e o efeito em pontos percentuais depende do ponto de partida."
-    },
-    {
-      "id": "d20261110-modelo-02",
-      "cat": "modelo",
-      "topic": "Regressão linear e logística",
-      "kind": "chain",
-      "mode": "entrevista",
-      "ctx": {
-        "who": "Gestor de ciência de dados",
-        "say": "Vamos modelar o preço de imóveis com regressão linear."
-      },
-      "steps": [
-        {
-          "q": "O R² de treino é 0,92. Já basta?",
-          "opts": [
-            "Não: R² de treino não mede generalização; avalio R² e MAE em dados não vistos e olho os resíduos.",
-            "Sim, 0,92 é muito alto.",
-            "Sim, se o p-valor for baixo.",
-            "Só falta checar se é menor que 1."
-          ],
-          "why": "R² de treino sobe quando se adicionam variáveis, mesmo ruins. Erro em dado novo e o padrão dos resíduos dizem se o modelo serve."
-        },
-        {
-          "q": "m² e número de quartos têm correlação 0,9. Efeito nos coeficientes?",
-          "opts": [
-            "Multicolinearidade: coeficientes instáveis e erros padrão altos, embora a previsão possa seguir boa; uso Ridge ou removo uma das variáveis.",
-            "O modelo não treina.",
-            "Os coeficientes ficam enviesados e a previsão péssima.",
-            "Nada acontece."
-          ],
-          "why": "OLS continua não enviesado, mas a variância dos coeficientes explode: pequenas mudanças nos dados trocam seu valor e sinal."
-        },
-        {
-          "q": "Os resíduos formam um funil: a variância cresce com o preço. O que faz?",
-          "opts": [
-            "É heterocedasticidade: modelo o log do preço ou uso erros robustos; as previsões pontuais seguem razoáveis, mas intervalos e p-valores ficam errados.",
-            "Removo os imóveis caros.",
-            "Ignoro: regressão linear aceita qualquer variância.",
-            "Troco por regressão logística."
-          ],
-          "why": "Com variância crescente, os erros padrão calculados são enganosos. O log estabiliza a variância em preços e interpreta o efeito como percentual."
-        }
-      ],
-      "pro": "Antes de confiar na regressão olho R² em dado novo, correlação entre variáveis e o formato dos resíduos."
-    },
-    {
-      "id": "d20261110-modelo-03",
-      "cat": "modelo",
-      "topic": "Regressão linear e logística",
-      "kind": "quiz",
-      "mode": "codigo",
-      "q": "Por que os coeficientes do sklearn diferem dos do statsmodels?",
-      "code": "from sklearn.linear_model import LogisticRegression\nimport statsmodels.api as sm\nsk = LogisticRegression().fit(X, y)\nst = sm.Logit(y, sm.add_constant(X)).fit()\nprint(sk.coef_, st.params)",
-      "opts": [
-        "O sklearn aplica penalidade L2 (C = 1.0) por padrão e encolhe os coeficientes; para igualar, penalty=None.",
-        "O statsmodels usa outra função de ligação.",
-        "O sklearn faz regressão linear por baixo.",
-        "É só diferença de arredondamento."
-      ],
-      "why": "A LogisticRegression do sklearn regulariza por padrão. O statsmodels ajusta por máxima verossimilhança pura. A regularização também torna os coeficientes dependentes da escala das variáveis.",
-      "pro": "O sklearn regulariza a logística por padrão; se quero coeficientes comparáveis com o statsmodels, desligo a penalidade."
-    },
-    {
-      "id": "d20261110-modelo-04",
-      "cat": "modelo",
-      "topic": "Regressão linear e logística",
-      "kind": "quiz",
-      "mode": "bolso",
-      "q": "Você quer uma logística com 12 variáveis, mas só tem 60 inadimplentes. Pela regra de 10 eventos por variável, quantas variáveis cabem?",
-      "opts": [
-        "Cerca de 6 (60 ÷ 10)",
-        "12",
-        "60",
-        "Nenhuma"
-      ],
-      "why": "A regra de bolso pede ~10 eventos (a classe minoritária) por variável. 60 ÷ 10 = 6. Com mais variáveis o modelo superajusta; alternativas são regularização ou reduzir variáveis.",
-      "pro": "Com 60 eventos, a regra de dez por variável me limita a umas seis variáveis, ou então regularizo."
-    },
-    {
-      "id": "d20261110-modelo-05",
-      "cat": "modelo",
-      "topic": "Regressão linear e logística",
-      "kind": "flip",
-      "mode": "entrevista",
-      "q": "Explique regressão logística para um gestor não técnico.",
-      "ans": "É um modelo que transforma características do cliente em uma probabilidade, por exemplo de inadimplir. Cada característica tem um peso: renda baixa e atrasos recentes empurram a probabilidade para cima. Dá para ler os pesos e explicar a decisão ao cliente ou ao regulador, o que é uma vantagem sobre modelos mais complexos. O trade-off é que só capta relações simples, a menos que eu crie variáveis de interação. Resultado: um baseline rápido e auditável.",
-      "pro": "Logística transforma características em probabilidade com pesos que consigo explicar, ótima como baseline auditável."
-    },
-    {
-      "id": "d20261110-modelo-06",
-      "cat": "modelo",
-      "topic": "Interpretabilidade (SHAP)",
-      "kind": "quiz",
-      "mode": "reuniao",
-      "ctx": {
-        "who": "Diretor de risco",
-        "say": "O SHAP mostra que o CEP é a variável mais importante do modelo de crédito. Algum problema?"
-      },
-      "q": "Diretor de risco diz: \"O SHAP mostra que o CEP é a variável mais importante do modelo de crédito. Algum problema?\" Qual a melhor resposta?",
-      "opts": [
-        "Sim: CEP pode ser proxy de renda ou raça e gerar discriminação indireta. Vou comparar as taxas de aprovação por região, testar o modelo sem CEP ou com a região agregada e medir quanto de AUC perdemos, por exemplo 0,02.",
-        "Não, se o CEP prevê bem, é legítimo.",
-        "Removo as variáveis mais importantes do SHAP.",
-        "SHAP não serve para variáveis geográficas."
-      ],
-      "why": "Variável importante não é automaticamente aceitável. Proxy de característica sensível traz risco regulatório e ético. Medir o custo em AUC da remoção dá ao negócio uma decisão concreta.",
-      "pro": "CEP no topo do SHAP acende alerta de proxy; comparo a aprovação por região e meço quanto de AUC perdemos sem ele."
-    },
-    {
-      "id": "d20261110-modelo-07",
-      "cat": "modelo",
-      "topic": "Interpretabilidade (SHAP)",
-      "kind": "chain",
-      "mode": "entrevista",
-      "ctx": {
-        "who": "Gestor de ML",
-        "say": "Vamos explicar o modelo de churn com SHAP."
-      },
-      "steps": [
-        {
-          "q": "O que significa o valor SHAP de uma variável para um cliente?",
-          "opts": [
-            "A contribuição daquela variável para empurrar a previsão deste cliente para cima ou para baixo, em relação à previsão média.",
-            "A probabilidade de a variável estar certa.",
-            "A correlação da variável com o alvo.",
-            "O quanto o modelo piora se removermos a variável."
-          ],
-          "why": "A soma dos SHAP de um cliente mais o valor base reproduz a previsão do modelo. Cada valor mostra quanto cada variável deslocou a previsão."
-        },
-        {
-          "q": "A importância global é a média do |SHAP|. Por que valor absoluto?",
-          "opts": [
-            "Contribuições positivas e negativas se anulariam na média simples; o absoluto mede a magnitude do impacto.",
-            "Para evitar divisão por zero.",
-            "Porque SHAP nunca é negativo.",
-            "Para dar mais peso aos outliers."
-          ],
-          "why": "Uma variável pode empurrar uns clientes para cima e outros para baixo com força; a média simples daria perto de zero. O módulo mede o tamanho do efeito."
-        },
-        {
-          "q": "O cliente pergunta: 'se eu mudar essa variável, o resultado muda?' O SHAP responde?",
-          "opts": [
-            "Não: SHAP explica o modelo, não causalidade; para saber o efeito de uma intervenção preciso de experimento ou de um modelo causal.",
-            "Sim, SHAP mede o efeito causal.",
-            "Sim, se o valor SHAP for grande.",
-            "Só se o modelo for linear."
-          ],
-          "why": "O SHAP descreve como o modelo usa as variáveis, inclusive correlações espúrias. Intervir no mundo real é outra pergunta."
-        }
-      ],
-      "pro": "SHAP explica o que o modelo faz com as variáveis, não o que acontece se eu mudar uma delas no mundo real."
-    },
-    {
-      "id": "d20261110-modelo-08",
-      "cat": "modelo",
-      "topic": "Interpretabilidade (SHAP)",
-      "kind": "quiz",
-      "mode": "codigo",
-      "q": "Para um XGBoost binário, o que essa soma vale?",
-      "code": "import shap\nex = shap.TreeExplainer(model)\nsv = ex.shap_values(X)\nprint(sv[0].sum() + ex.expected_value)",
-      "opts": [
-        "A previsão da primeira linha em log-odds (margem); aplicando a sigmoide, obtém-se a probabilidade.",
-        "A probabilidade pronta, entre 0 e 1.",
-        "A importância global da primeira variável.",
-        "Sempre zero."
-      ],
-      "why": "Em modelos de árvore com saída logística, o SHAP é aditivo no espaço de log-odds. Valor base mais soma dos SHAP é a margem; sigmoide(margem) é a probabilidade prevista.",
-      "pro": "No XGBoost o SHAP soma em log-odds; para a probabilidade, aplico a sigmoide ao valor base mais a soma."
-    },
-    {
-      "id": "d20261110-modelo-09",
-      "cat": "modelo",
-      "topic": "Interpretabilidade (SHAP)",
-      "kind": "quiz",
-      "mode": "bolso",
-      "q": "A taxa base de churn é 10% (log-odds ≈ −2,2). A soma dos SHAP de um cliente é +2,2 em log-odds. Qual a probabilidade de churn dele?",
-      "opts": [
-        "50%",
-        "12,2% (10% + 2,2%)",
-        "220%",
-        "90%"
-      ],
-      "why": "Log-odds final = −2,2 + 2,2 = 0, e a sigmoide de 0 é 0,5, ou seja, 50%. SHAP em log-odds não se soma diretamente a probabilidades.",
-      "pro": "SHAP de modelo logístico soma em log-odds; um log-odds de zero é 50% de probabilidade, não uma soma de pontos percentuais."
-    },
-    {
-      "id": "d20261110-modelo-10",
-      "cat": "modelo",
-      "topic": "Interpretabilidade (SHAP)",
-      "kind": "flip",
-      "mode": "entrevista",
-      "q": "Como você usaria SHAP para explicar um modelo de falha de equipamento a um engenheiro de processo?",
-      "ans": "Mostro, para um alerta específico, quais sensores empurraram o risco: por exemplo temperatura do mancal e vibração acima do normal. O engenheiro valida se faz sentido físico; quando o SHAP aponta algo estranho, como um sensor de calibração antiga, descobrimos vazamento de dado ou variável proxy. Aviso que SHAP é correlacional: não prova a causa da falha. Resultado: mais confiança dos engenheiros e um ciclo de correção do modelo.",
-      "pro": "Uso SHAP no alerta para o engenheiro validar se os sensores apontados fazem sentido físico, deixando claro que não é causa."
-    },
-    {
-      "id": "d20261110-modelo-11",
-      "cat": "modelo",
-      "topic": "Redes neurais e deep learning",
-      "kind": "quiz",
-      "mode": "reuniao",
-      "ctx": {
-        "who": "Diretor de TI",
-        "say": "Todo mundo fala em deep learning. Vamos usar rede neural no modelo de churn de 30 mil clientes tabulares?"
-      },
-      "q": "Diretor de TI diz: \"Todo mundo fala em deep learning. Vamos usar rede neural no modelo de churn de 30 mil clientes tabulares?\" Qual a melhor resposta?",
-      "opts": [
-        "Para dado tabular desse tamanho, boosting (LightGBM, XGBoost) costuma empatar ou ganhar e treina em minutos. Faço o baseline com boosting e só vou para rede se ganhar uns 1 a 2 pontos de AUC que paguem a complexidade.",
-        "Sim, deep learning é sempre superior.",
-        "Não, rede neural só serve para imagem.",
-        "Sim, mas só com 10 camadas ocultas."
-      ],
-      "why": "Com poucos dados tabulares, árvores com boosting são fortes e baratas. Redes brilham com imagem, texto, áudio e volumes muito grandes. A decisão deve comparar ganho de métrica com custo de manutenção.",
-      "pro": "Em dado tabular de 30 mil linhas começo com boosting; só justifico rede neural se o ganho de AUC pagar a complexidade."
-    },
-    {
-      "id": "d20261110-modelo-12",
-      "cat": "modelo",
-      "topic": "Redes neurais e deep learning",
-      "kind": "chain",
-      "mode": "entrevista",
-      "ctx": {
-        "who": "Gestor de ML",
-        "say": "Estamos treinando uma rede para prever falha em equipamento."
-      },
-      "steps": [
-        {
-          "q": "A loss de treino cai, mas a de validação sobe a partir da época 12. O que é?",
-          "opts": [
-            "Overfitting: paro cedo (early stopping), adiciono dropout ou regularização, ou aumento os dados.",
-            "Underfitting.",
-            "Learning rate baixo demais.",
-            "É normal, continuo treinando."
-          ],
-          "why": "Treino melhorando enquanto validação piora é a assinatura do overfitting. A melhor época é a de menor loss de validação."
-        },
-        {
-          "q": "Por que normalizar as entradas?",
-          "opts": [
-            "Escalas muito diferentes tornam a otimização lenta ou instável; com entradas em escalas parecidas o gradiente funciona melhor.",
-            "É obrigatório para a rede aceitar números.",
-            "Evita overfitting por si só.",
-            "Reduz o número de parâmetros."
-          ],
-          "why": "Uma variável em milhares ao lado de outra em décimos faz o gradiente oscilar. Padronizar acelera a convergência."
-        },
-        {
-          "q": "Só há 2.000 imagens de peças defeituosas. Treino uma CNN do zero?",
-          "opts": [
-            "Não: uso transfer learning de uma rede pré-treinada, ajustando as últimas camadas, com data augmentation; do zero, 2 mil imagens superajustam.",
-            "Sim, quanto mais camadas melhor.",
-            "Sim, sem augmentation para não poluir os dados.",
-            "Uso regressão linear nos pixels."
-          ],
-          "why": "Redes pré-treinadas já aprenderam bordas e texturas; poucos dados bastam para adaptar as camadas finais."
-        }
-      ],
-      "pro": "Com pouco dado eu parto de rede pré-treinada, uso early stopping e normalizo as entradas."
-    },
-    {
-      "id": "d20261110-modelo-13",
-      "cat": "modelo",
-      "topic": "Redes neurais e deep learning",
-      "kind": "quiz",
-      "mode": "codigo",
-      "q": "Qual o bug neste loop de treino em PyTorch?",
-      "code": "for x, y in loader:\n    loss = loss_fn(model(x), y)\n    loss.backward()\n    opt.step()",
-      "opts": [
-        "Falta opt.zero_grad(): os gradientes se acumulam entre batches e o treino piora ou diverge.",
-        "Falta model.eval().",
-        "loss.backward() deve vir depois de opt.step().",
-        "Nenhum: o PyTorch zera os gradientes sozinho."
-      ],
-      "why": "No PyTorch, backward() soma o gradiente novo ao que já estava no tensor. Sem zero_grad() a cada passo, cada atualização usa a soma dos batches anteriores.",
-      "pro": "No PyTorch esqueço o zero_grad e os gradientes acumulam entre batches; é o primeiro bug que procuro quando o treino diverge."
-    },
-    {
-      "id": "d20261110-modelo-14",
-      "cat": "modelo",
-      "topic": "Redes neurais e deep learning",
-      "kind": "quiz",
-      "mode": "bolso",
-      "q": "Uma camada densa com 512 entradas e 256 neurônios, com bias, tem quantos parâmetros?",
-      "opts": [
-        "131.328",
-        "131.072",
-        "768",
-        "262.656"
-      ],
-      "why": "Pesos: 512 × 256 = 131.072. Bias: 256. Total = 131.328. Sem o bias seria 131.072; modelos de milhões de parâmetros vêm de somar muitas camadas assim.",
-      "pro": "Camada densa tem entradas vezes saídas de pesos, mais um bias por saída: 512 por 256 mais 256 dão 131.328."
-    },
-    {
-      "id": "d20261110-modelo-15",
-      "cat": "modelo",
-      "topic": "Redes neurais e deep learning",
-      "kind": "flip",
-      "mode": "entrevista",
-      "q": "Na prática, quando você recomenda deep learning no lugar de um modelo clássico para o cliente?",
-      "ans": "Quando o dado é não estruturado (imagem, texto, áudio, séries longas de sensores) ou o volume é grande o bastante para a rede aprender representações. Em dado tabular com dezenas de milhares de linhas, boosting costuma empatar com custo e tempo bem menores. Antes de escolher, faço um baseline clássico, vejo quanto a rede ganha, e peso treino, infraestrutura e explicabilidade. Se o ganho é pequeno, fico com o modelo simples.",
-      "pro": "Deep learning vale para dado não estruturado ou volume grande; em tabular começo com boosting e só mudo se o ganho pagar o custo."
-    },
-    {
-      "id": "d20261110-modelo-16",
-      "cat": "modelo",
-      "topic": "Embeddings e busca vetorial",
-      "kind": "quiz",
-      "mode": "trabalho",
-      "ctx": {
-        "who": "PM de suporte",
-        "say": "A busca por embeddings devolveu 'cancelar assinatura' para a consulta 'cancelar pedido'. O modelo está com bug?"
-      },
-      "q": "PM de suporte diz: \"A busca por embeddings devolveu 'cancelar assinatura' para a consulta 'cancelar pedido'. O modelo está com bug?\" Qual a melhor resposta?",
-      "opts": [
-        "Não necessariamente: os dois são próximos semanticamente. Vou medir recall@5 num conjunto de 100 consultas rotuladas, testar busca híbrida (BM25 + vetor) e um reranker se o erro persistir.",
-        "Sim, vamos trocar o modelo de embedding agora.",
-        "Não, embedding nunca erra em português.",
-        "Vamos aumentar a dimensão do vetor."
-      ],
-      "why": "Embeddings agrupam por significado, então termos próximos se confundem. Em vez de anedotas, medir recall@k em consultas rotuladas mostra a taxa de erro. A busca híbrida recupera correspondências exatas.",
-      "pro": "Antes de trocar o modelo, meço recall@5 em 100 consultas rotuladas e testo busca híbrida com reranker."
-    },
-    {
-      "id": "d20261110-modelo-17",
-      "cat": "modelo",
-      "topic": "Embeddings e busca vetorial",
-      "kind": "chain",
-      "mode": "entrevista",
-      "ctx": {
-        "who": "Gestor de IA",
-        "say": "Vamos construir busca semântica sobre a documentação técnica."
-      },
-      "steps": [
-        {
-          "q": "Por que similaridade de cosseno em vez de distância euclidiana?",
-          "opts": [
-            "O cosseno compara a direção e ignora o tamanho do vetor; com vetores normalizados os dois dão o mesmo ranking.",
-            "O cosseno é sempre mais rápido.",
-            "A euclidiana não funciona em mais de 3 dimensões.",
-            "O cosseno mede a quantidade de palavras iguais."
-          ],
-          "why": "Em texto, o sentido está na direção do vetor. Com vetores de norma 1, a distância euclidiana é uma função monótona do cosseno."
-        },
-        {
-          "q": "Há 1 milhão de vetores de 768 dimensões e a busca exata ficou lenta. O que faz?",
-          "opts": [
-            "Um índice aproximado (HNSW ou IVF), trocando um pouco de recall por latência muito menor.",
-            "Reduzo a base para 1.000 vetores.",
-            "Aumento a dimensão para separar melhor.",
-            "Passo os vetores para float64."
-          ],
-          "why": "Busca exata compara com todos os vetores. Índices aproximados navegam por vizinhos e mantêm recall alto, como 95%, com uma fração do tempo."
-        },
-        {
-          "q": "Como você mede a qualidade da recuperação?",
-          "opts": [
-            "Com consultas e documentos relevantes rotulados, usando recall@k e MRR, em vez de olhar três exemplos.",
-            "Olhando alguns exemplos bonitos.",
-            "Medindo a norma dos vetores.",
-            "Pelo tempo de resposta."
-          ],
-          "why": "Métricas sobre um conjunto rotulado dão um número comparável entre modelos, chunks e parâmetros do índice."
-        }
-      ],
-      "pro": "Busca vetorial eu avalio com consultas rotuladas e recall@k, e uso índice aproximado quando a base cresce."
-    },
-    {
-      "id": "d20261110-modelo-18",
-      "cat": "modelo",
-      "topic": "Embeddings e busca vetorial",
-      "kind": "quiz",
-      "mode": "codigo",
-      "q": "O que o código imprime (Embeddings e busca vetorial)?",
-      "code": "import numpy as np\na = np.array([1.0, 0.0]); b = np.array([10.0, 0.0])\ncos = a @ b / (np.linalg.norm(a) * np.linalg.norm(b))\ndist = np.linalg.norm(a - b)\nprint(cos, dist)",
-      "opts": [
-        "1.0 e 9.0: mesma direção (cosseno máximo), mas a distância euclidiana é grande por causa do tamanho.",
-        "0.1 e 9.0.",
-        "1.0 e 0.0.",
-        "10.0 e 9.0."
-      ],
-      "why": "a @ b = 10; as normas são 1 e 10, então cos = 10 ÷ 10 = 1. A diferença a − b = (−9, 0), com norma 9. Cosseno ignora magnitude, a distância euclidiana não.",
-      "pro": "Cosseno olha só a direção do vetor e a distância euclidiana também sente o tamanho; por isso normalizo os embeddings."
-    },
-    {
-      "id": "d20261110-modelo-19",
-      "cat": "modelo",
-      "topic": "Embeddings e busca vetorial",
-      "kind": "quiz",
-      "mode": "bolso",
-      "q": "Um milhão de vetores de 768 dimensões em float32. Quanta memória ocupam?",
-      "opts": [
-        "Cerca de 3 GB",
-        "Cerca de 0,8 GB",
-        "Cerca de 6 GB",
-        "Cerca de 30 GB"
-      ],
-      "why": "1.000.000 × 768 × 4 bytes = 3,07 bilhões de bytes, ou seja, ~3 GB. Em float64 seriam ~6 GB; quantização para 1 byte por dimensão leva a ~0,8 GB.",
-      "pro": "Um milhão de vetores de 768 dimensões em float32 ocupa uns 3 GB, e quantizar corta isso para um quarto."
-    },
-    {
-      "id": "d20261110-modelo-20",
-      "cat": "modelo",
-      "topic": "Embeddings e busca vetorial",
-      "kind": "flip",
-      "mode": "entrevista",
-      "q": "Como você escolhe um modelo de embedding para documentos técnicos em português e inglês?",
-      "ans": "Parto de modelos multilíngues e avalio em um conjunto próprio: 100 a 200 consultas reais com os trechos corretos rotulados, medindo recall@k e MRR. Comparo também dimensão, que afeta memória e latência, custo da API ou hospedagem, e o tamanho do contexto. Termos técnicos e siglas costumam pedir busca híbrida com BM25. Resultado: escolha por número, não por ranking de blog, e reavaliação quando o corpus muda.",
-      "pro": "Escolho o embedding avaliando recall@k num conjunto próprio de consultas, e combino com BM25 por causa das siglas técnicas."
-    },
-    {
-      "id": "d20261110-negocio-01",
-      "cat": "negocio",
-      "topic": "Visualização e storytelling",
-      "kind": "quiz",
-      "mode": "reuniao",
-      "ctx": {
-        "who": "Diretora financeira",
-        "say": "Pode colocar os 14 indicadores num dashboard só? Quero ver tudo de uma vez."
-      },
-      "q": "Diretora financeira diz: \"Pode colocar os 14 indicadores num dashboard só? Quero ver tudo de uma vez.\" Qual a melhor resposta?",
-      "opts": [
-        "Posso, mas sugiro uma página com 3 indicadores que respondem à decisão da semana (receita, margem, churn) e os outros 11 em detalhe sob clique. Quatorze gráficos numa tela escondem o que mudou.",
-        "Posso, coloco todos os 14 em uma tela.",
-        "Não dá, são indicadores demais.",
-        "Faço 14 abas, uma por indicador."
-      ],
-      "why": "Dashboard bom responde a uma decisão. Poucos indicadores no topo e o resto em drill-down reduzem a carga e destacam a variação importante.",
-      "pro": "Colocaria 3 indicadores no topo ligados à decisão da semana e deixaria os outros 11 sob clique, para o que mudou ficar visível."
-    },
-    {
-      "id": "d20261110-negocio-02",
-      "cat": "negocio",
-      "topic": "Visualização e storytelling",
-      "kind": "chain",
-      "mode": "entrevista",
-      "ctx": {
-        "who": "Gestor de analytics",
-        "say": "Preciso que você prepare a apresentação mensal de resultados."
-      },
-      "steps": [
-        {
-          "q": "A receita mensal de 12 meses teve uma queda em agosto. Qual gráfico usa?",
-          "opts": [
-            "Linha (tendência no tempo), com a queda de agosto anotada e um título que diz a conclusão.",
-            "Pizza com 12 fatias.",
-            "Barras em 3D.",
-            "Tabela com 12 números sem destaque."
-          ],
-          "why": "Série temporal pede linha. Anotar a queda e dizer a conclusão no título poupa o leitor de procurar o ponto."
-        },
-        {
-          "q": "Um gráfico de barras com eixo Y começando em 90 em vez de 0. Algum problema?",
-          "opts": [
-            "Sim: barras codificam valor pelo comprimento, então truncar o eixo exagera as diferenças; em linha pode, se estiver claro.",
-            "Não, deixa as diferenças mais visíveis.",
-            "Só importa em gráfico de pizza.",
-            "Não, desde que as barras sejam azuis."
-          ],
-          "why": "A altura da barra é proporcional ao valor apenas se o eixo começa em zero. Truncado, uma diferença de 5% parece de 50%."
-        },
-        {
-          "q": "Como estrutura 10 minutos para o diretor?",
-          "opts": [
-            "Começo pela conclusão e pela decisão pedida, 3 evidências, riscos e próximo passo; o detalhe vai para o apêndice.",
-            "Metodologia primeiro, resultado no final.",
-            "Todas as análises em ordem cronológica.",
-            "Só os gráficos, sem fala."
-          ],
-          "why": "Executivos decidem. Resposta primeiro, evidência depois e o apêndice para quem quiser checar."
-        }
-      ],
-      "pro": "Abro com a conclusão, uso o gráfico certo para o tipo de dado e nunca trunco o eixo de barras."
-    },
-    {
-      "id": "d20261110-negocio-03",
-      "cat": "negocio",
-      "topic": "Visualização e storytelling",
-      "kind": "quiz",
-      "mode": "codigo",
-      "q": "O que um executivo vai entender deste gráfico?",
-      "code": "import matplotlib.pyplot as plt\nplt.bar([\"A\", \"B\"], [98, 100])\nplt.ylim(97, 100.5)\nplt.show()",
-      "opts": [
-        "Que B é cerca de 3 vezes A, embora a diferença real seja de 2%; barras precisam de eixo começando em zero.",
-        "Que A e B são praticamente iguais.",
-        "Nada: plt.bar não aceita ylim.",
-        "Que A é maior que B."
-      ],
-      "why": "Com ylim começando em 97, a barra de A mede 1 unidade (98 − 97) e a de B mede 3 (100 − 97). A diferença real é 100 ÷ 98 = +2%.",
-      "pro": "Com o eixo cortado em 97, uma diferença de 2% vira uma barra três vezes maior; em barras o eixo começa em zero."
-    },
-    {
-      "id": "d20261110-negocio-04",
-      "cat": "negocio",
-      "topic": "Visualização e storytelling",
-      "kind": "quiz",
-      "mode": "bolso",
-      "q": "A margem foi de 20% para 25%. Qual a frase correta no slide?",
-      "opts": [
-        "Subiu 5 pontos percentuais (ou 25% em termos relativos)",
-        "Subiu 5%",
-        "Subiu 20%",
-        "Subiu 125%"
-      ],
-      "why": "25 − 20 = 5 pontos percentuais. Em termos relativos, 5 ÷ 20 = 25%. Dizer só 'subiu 5%' confunde o leitor sobre a base.",
-      "pro": "Quando uma taxa vai de 20% para 25%, digo 5 pontos percentuais; porcentagem de porcentagem confunde.",
-      "chart": {
-        "type": "bar",
-        "title": "Margem (%)",
-        "labels": [
-          "Antes",
-          "Depois"
-        ],
-        "series": [
-          {
-            "name": "Margem",
-            "values": [
-              20,
-              25
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "d20261110-negocio-05",
-      "cat": "negocio",
-      "topic": "Visualização e storytelling",
-      "kind": "flip",
-      "mode": "entrevista",
-      "q": "Como você apresenta ao diretor um resultado negativo, quando o modelo não funcionou?",
-      "ans": "Começo pelo resultado: o modelo não passou do baseline, com os números. Em seguida explico o porquê mais provável, como sinal fraco nos dados ou histórico curto, e o que aprendemos. Termino com opções e custo de cada: coletar mais dados em 2 meses, mudar o problema ou encerrar e liberar o time. Resultado negativo bem documentado evita que alguém repita o mesmo caminho e preserva a confiança.",
-      "pro": "Resultado negativo eu apresento direto, com números, o aprendizado e as opções de próximo passo com custo."
-    },
-    {
-      "id": "d20261110-negocio-06",
-      "cat": "negocio",
-      "topic": "Formular o problema certo",
-      "kind": "quiz",
-      "mode": "reuniao",
-      "ctx": {
-        "who": "Diretora comercial",
-        "say": "Preciso de um modelo que preveja quais clientes vão cancelar."
-      },
-      "q": "Diretora comercial diz: \"Preciso de um modelo que preveja quais clientes vão cancelar.\" Qual a melhor resposta?",
-      "opts": [
-        "Antes: o que vocês farão com a lista? Se a ação é uma oferta de R$ 50 e o time liga para 200 clientes por mês, preciso prever os 200 mais salváveis, e não só quem cancela. Isso muda o alvo e a métrica.",
-        "Claro, treino um classificador de churn e entrego a lista.",
-        "Preciso de 12 meses de dados antes de começar.",
-        "Churn não se prevê com precisão."
-      ],
-      "why": "Previsão só gera valor se há uma ação possível e capacidade para executá-la. Com 200 ligações por mês, a métrica relevante é a precisão no top 200 e o retorno da oferta.",
-      "pro": "Antes de modelar churn pergunto qual ação a lista dispara e quantos clientes o time consegue tratar."
-    },
-    {
-      "id": "d20261110-negocio-07",
-      "cat": "negocio",
-      "topic": "Formular o problema certo",
-      "kind": "chain",
-      "mode": "entrevista",
-      "ctx": {
-        "who": "Gestor de dados",
-        "say": "O PM pediu um 'dashboard de engajamento'."
-      },
-      "steps": [
-        {
-          "q": "Qual a primeira pergunta que você faz?",
-          "opts": [
-            "Que decisão esse dashboard vai apoiar e quem toma essa decisão?",
-            "Quais cores a empresa prefere?",
-            "Quantos gráficos cabem?",
-            "Qual a ferramenta de BI?"
-          ],
-          "why": "Sem decisão associada, o dashboard vira vitrine. A pergunta define as métricas, a granularidade e a frequência."
-        },
-        {
-          "q": "Ele diz: 'quero saber se o novo onboarding funciona'. Como transforma isso em problema de dados?",
-          "opts": [
-            "É uma pergunta causal: comparo a taxa de ativação em 7 dias entre quem viu o novo e o antigo onboarding, idealmente num teste A/B, definindo métrica e efeito mínimo.",
-            "Faço um gráfico de ativação por semana.",
-            "Treino um modelo para prever ativação.",
-            "Pergunto aos usuários se gostaram."
-          ],
-          "why": "'Funciona' compara dois mundos. Série temporal antes e depois mistura outros fatores; um teste A/B isola o efeito."
-        },
-        {
-          "q": "Os dados cobrem só 3 meses. Como alinha a expectativa?",
-          "opts": [
-            "Digo o que dá para concluir (tendência curta, sem sazonalidade anual), proponho coletar mais e entrego em 2 semanas uma versão com ressalvas explícitas.",
-            "Entrego tudo com ar de certeza.",
-            "Recuso até ter 2 anos de histórico.",
-            "Completo com dados sintéticos."
-          ],
-          "why": "Honestidade sobre os limites mantém a credibilidade. Uma entrega parcial com ressalvas é melhor do que silêncio ou certeza falsa."
-        }
-      ],
-      "pro": "Transformo o pedido em decisão, pergunta mensurável e limites dos dados antes de abrir o notebook."
-    },
-    {
-      "id": "d20261110-negocio-08",
-      "cat": "negocio",
-      "topic": "Formular o problema certo",
-      "kind": "quiz",
-      "mode": "codigo",
-      "q": "Esta consulta responde 'usuários ativos em outubro'?",
-      "code": "SELECT COUNT(*) AS ativos\nFROM usuarios\nWHERE ultimo_login >= CURRENT_DATE - 30;\n-- pedido: usuários ativos em outubro",
-      "opts": [
-        "Não: é uma janela móvel de 30 dias até hoje, não outubro, e ultimo_login esconde quem acessou em outubro e depois sumiu. Falta definir 'ativo' e usar a tabela de eventos entre 01/10 e 31/10.",
-        "Sim, 30 dias é um mês.",
-        "Sim, desde que se troque COUNT por SUM.",
-        "Não, falta GROUP BY."
-      ],
-      "why": "O resultado muda todo dia, porque depende de CURRENT_DATE. ultimo_login guarda só o acesso mais recente: quem acessou em outubro e voltou em dezembro continua contado, e quem parou em outubro some.",
-      "pro": "Antes de calcular 'ativo' alinho a definição e o período, e uso a tabela de eventos em vez do último login."
-    },
-    {
-      "id": "d20261110-negocio-09",
-      "cat": "negocio",
-      "topic": "Formular o problema certo",
-      "kind": "quiz",
-      "mode": "bolso",
-      "q": "O churn é de 3% ao mês em 40 mil clientes e o time liga para 200. Se o modelo acerta 25% no top 200, quantos cancelamentos ele cobre?",
-      "opts": [
-        "50 (25% de 200), cerca de 4% dos 1.200 cancelamentos",
-        "300 (25% de 1.200)",
-        "200",
-        "1.200"
-      ],
-      "why": "40.000 × 3% = 1.200 cancelamentos por mês. O time só alcança 200 clientes, e 25% de 200 = 50. 50 ÷ 1.200 = 4,2% do churn. A capacidade operacional limita o impacto.",
-      "pro": "Com 200 ligações por mês, mesmo um bom modelo alcança só uns 4% dos cancelamentos, então o limite é a capacidade, não o modelo.",
-      "chart": {
-        "type": "bar",
-        "title": "Churn mensal e alcance do modelo",
-        "labels": [
-          "Cancelamentos",
-          "Ligações",
-          "Cancelamentos alcançados"
-        ],
-        "series": [
-          {
-            "name": "Clientes",
-            "values": [
-              1200,
-              200,
-              50
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "d20261110-negocio-10",
-      "cat": "negocio",
-      "topic": "Formular o problema certo",
-      "kind": "flip",
-      "mode": "entrevista",
-      "q": "Conte um caso em que você mudou o problema que pediram.",
-      "ans": "Pediram um modelo de previsão de vendas diária por loja. Perguntei qual decisão ele apoiaria: era a compra de perecíveis, que se faz uma vez por semana. Então o problema real era prever a demanda semanal por categoria, com mais acerto e menos ruído. Entreguei um modelo simples, com erro 18% menor que o do planejador, e um alerta de ruptura. O pedido original teria gerado um modelo mais complexo e sem uso.",
-      "pro": "Quando mudo o problema, é porque perguntei qual decisão o modelo apoia e vi que a granularidade pedida não combinava com ela."
-    },
-    {
-      "id": "d20261110-negocio-11",
-      "cat": "negocio",
-      "topic": "Conhecimento de domínio (varejo, crédito, saúde, SaaS)",
-      "kind": "quiz",
-      "mode": "reuniao",
-      "ctx": {
-        "who": "Gerente de varejo",
-        "say": "Vendemos 20% a mais nesta semana em relação à anterior. A campanha funcionou?"
-      },
-      "q": "Gerente de varejo diz: \"Vendemos 20% a mais nesta semana em relação à anterior. A campanha funcionou?\" Qual a melhor resposta?",
-      "opts": [
-        "Pode ser sazonalidade, como dia de pagamento ou feriado. Comparo com o mesmo período do ano anterior e com lojas sem campanha; se elas também cresceram 15%, o efeito da campanha é de uns 5 pontos.",
-        "Sim, 20% de alta prova o efeito.",
-        "Não dá para saber nunca.",
-        "Depende só do ticket médio."
-      ],
-      "why": "Variação semana a semana mistura efeito da campanha, calendário e tendência. O grupo de comparação (lojas sem campanha) isola o efeito: 20% − 15% = 5 pontos.",
-      "pro": "Antes de atribuir os 20% à campanha, comparo com lojas sem campanha e com o mesmo período do ano passado."
-    },
-    {
-      "id": "d20261110-negocio-12",
-      "cat": "negocio",
-      "topic": "Conhecimento de domínio (varejo, crédito, saúde, SaaS)",
-      "kind": "chain",
-      "mode": "entrevista",
-      "ctx": {
-        "who": "Gestor de crédito",
-        "say": "Estou analisando a carteira de crédito para pequenas empresas."
-      },
-      "steps": [
-        {
-          "q": "O que é inadimplência 'over 30' e por que importa?",
-          "opts": [
-            "É a parcela da carteira com atraso acima de 30 dias; é o indicador clássico de qualidade da carteira e de provisão.",
-            "É o número de clientes com mais de 30 anos.",
-            "É a taxa de juros cobrada a partir de 30 dias.",
-            "É o total de contratos novos no mês."
-          ],
-          "why": "O over 30 sinaliza atrasos que provavelmente viram perda. É acompanhado por safra e alimenta provisão e política de crédito."
-        },
-        {
-          "q": "A safra de abril tem over 30 de 3% no mês 3; a de maio, 5% no mês 2. Qual é pior?",
-          "opts": [
-            "Não dá para concluir: compara-se safras na mesma idade (mês 3 de cada uma), pois a inadimplência amadurece com o tempo.",
-            "Maio, pois 5% é maior que 3%.",
-            "Abril, pois é mais antiga.",
-            "As duas iguais."
-          ],
-          "why": "Safras têm curva de maturação. Comparar idades diferentes mistura qualidade da safra com tempo de vida."
-        },
-        {
-          "q": "A aprovação subiu de 40% para 55% com o modelo novo. É boa notícia?",
-          "opts": [
-            "Depende da perda: só é boa se a inadimplência esperada ficar dentro do limite; olho aprovação e perda juntas, por safra.",
-            "Sim, mais aprovação é mais receita.",
-            "Não, aprovação alta é sempre ruim.",
-            "Só importa o AUC."
-          ],
-          "why": "Aprovar mais clientes que não pagam destrói valor. A pergunta certa é quanto de perda esperada vem com cada ponto de aprovação."
-        }
-      ],
-      "pro": "Em crédito comparo safras na mesma idade e leio aprovação junto da perda esperada."
-    },
-    {
-      "id": "d20261110-negocio-13",
-      "cat": "negocio",
-      "topic": "Conhecimento de domínio (varejo, crédito, saúde, SaaS)",
-      "kind": "quiz",
-      "mode": "codigo",
-      "q": "O que o código imprime e qual métrica é o ticket médio?",
-      "code": "import pandas as pd\nitens = pd.DataFrame({\"pedido\": [1,1,1,2], \"valor\": [30,30,40,100]})\nprint(itens[\"valor\"].mean())\nprint(itens.groupby(\"pedido\")[\"valor\"].sum().mean())",
-      "opts": [
-        "50.0 e 100.0: o ticket médio é por pedido (100); a média por item (50) é outra métrica.",
-        "100.0 e 50.0.",
-        "50.0 e 50.0.",
-        "200.0 e 100.0."
-      ],
-      "why": "Média por item: (30 + 30 + 40 + 100) ÷ 4 = 50. Por pedido: o pedido 1 soma 100 e o pedido 2 soma 100, média 100. Ticket médio é valor por pedido, não por linha.",
-      "pro": "Ticket médio é valor por pedido; se calculo por linha de item, subestimo o ticket e erro a conversa com o comercial."
-    },
-    {
-      "id": "d20261110-negocio-14",
-      "cat": "negocio",
-      "topic": "Conhecimento de domínio (varejo, crédito, saúde, SaaS)",
-      "kind": "quiz",
-      "mode": "bolso",
-      "q": "A margem unitária é de 30% sobre um preço de R$ 100. Com 10% de desconto, quanto o volume precisa subir para manter o lucro total?",
-      "opts": [
-        "Cerca de +50%",
-        "+10%",
-        "+11%",
-        "+33%"
-      ],
-      "why": "Custo = R$ 70. Com o desconto o preço é R$ 90 e a margem cai de R$ 30 para R$ 20. Para manter o lucro, 30 ÷ 20 = 1,5, ou seja, +50% de volume.",
-      "pro": "Um desconto de 10% com margem de 30% exige 50% mais volume só para empatar o lucro.",
-      "chart": {
-        "type": "bar",
-        "title": "Margem por unidade (R$)",
-        "labels": [
-          "Sem desconto",
-          "Com 10% de desconto"
-        ],
-        "series": [
-          {
-            "name": "Margem",
-            "values": [
-              30,
-              20
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "d20261110-negocio-15",
-      "cat": "negocio",
-      "topic": "Conhecimento de domínio (varejo, crédito, saúde, SaaS)",
-      "kind": "flip",
-      "mode": "entrevista",
-      "q": "Como você aprende rápido o domínio de um cliente novo, por exemplo uma planta industrial?",
-      "ans": "Sento com quem opera: engenheiros de processo e operadores. Peço que desenhem o processo e expliquem cada sensor e cada parada. Monto um glossário e um mapa de dados com as perguntas do tipo 'o que significa este valor estranho?'. Valido minhas hipóteses com um especialista antes de modelar, e faço revisões curtas semanais. Resultado: evito modelar ruído de manutenção como se fosse comportamento do processo.",
-      "pro": "Aprendo o domínio sentando com quem opera, montando um glossário e validando cada hipótese com um especialista antes de modelar."
-    },
-    {
-      "id": "d20261110-negocio-16",
-      "cat": "negocio",
-      "topic": "Direção técnica e roadmap",
-      "kind": "quiz",
-      "mode": "reuniao",
-      "ctx": {
-        "who": "Diretor de tecnologia",
-        "say": "Temos 12 pedidos de dados e 4 pessoas. Qual é o roadmap do semestre?"
-      },
-      "q": "Diretor de tecnologia diz: \"Temos 12 pedidos de dados e 4 pessoas. Qual é o roadmap do semestre?\" Qual a melhor resposta?",
-      "opts": [
-        "Quatro pessoas dão ~24 pessoas-mês no semestre, e os 12 pedidos somam ~40. Priorizo por valor e esforço: os 5 que cabem em ~20 pessoas-mês, reservo 15% para manutenção, e os outros 7 ficam numa fila com critérios de entrada.",
-        "Entrego os 12 trabalhando mais.",
-        "Faço os 12 em paralelo com um pouco de cada.",
-        "Escolho os pedidos mais fáceis."
-      ],
-      "why": "4 pessoas × 6 meses = 24 pessoas-mês; 15% de reserva leva a ~20 disponíveis. Mostrar a conta de capacidade contra a demanda de 40 torna o 'não agora' uma decisão transparente.",
-      "pro": "Com 24 pessoas-mês e 40 de demanda, mostro a conta, priorizo os que cabem e deixo uma fila com critérios para o resto."
-    },
-    {
-      "id": "d20261110-negocio-17",
-      "cat": "negocio",
-      "topic": "Direção técnica e roadmap",
-      "kind": "chain",
-      "mode": "entrevista",
-      "ctx": {
-        "who": "Gestor de engenharia de dados",
-        "say": "O time está sobrecarregado e a plataforma está frágil."
-      },
-      "steps": [
-        {
-          "q": "O time gasta 50% do tempo em pedidos ad hoc. Como lida?",
-          "opts": [
-            "Meço e categorizo o ad hoc, crio self-service para os 3 pedidos mais recorrentes e uma fila com SLA, liberando capacidade para projetos estratégicos.",
-            "Aceito tudo para agradar.",
-            "Recuso todos os pedidos ad hoc.",
-            "Contrato mais gente sem mudar nada."
-          ],
-          "why": "Sem medir, o ad hoc é invisível. Os pedidos repetidos viram produto (self-service) e o restante entra numa fila previsível."
-        },
-        {
-          "q": "Os pipelines falham 2 vezes por semana. Como justifica o investimento em confiabilidade?",
-          "opts": [
-            "Traduzo em custo: 2 falhas × 3 h × 3 pessoas = 18 h por semana, quase meia pessoa; proponho 2 sprints de testes e alertas com meta de reduzir pela metade.",
-            "Digo que o código está feio.",
-            "Peço tempo sem justificar.",
-            "Espero uma falha grave aparecer."
-          ],
-          "why": "18 horas ÷ 40 horas = 0,45 FTE. Dinheiro e horas convencem mais que 'dívida técnica'."
-        },
-        {
-          "q": "Construir ou comprar uma ferramenta de monitoramento de dados?",
-          "opts": [
-            "Comparo o custo total (licença contra manutenção de ~0,5 FTE por ano), diferencial estratégico e tempo até valor; o que não é diferencial, compro.",
-            "Sempre construir, para ter controle.",
-            "Sempre comprar.",
-            "Decide quem for implementar."
-          ],
-          "why": "Construir tem custo contínuo de manutenção. Se a ferramenta não é o diferencial, comprar libera o time para o que só ele faz."
-        }
-      ],
-      "pro": "Traduzo dívida técnica em horas e dinheiro, e só construo o que for diferencial do negócio."
-    },
-    {
-      "id": "d20261110-negocio-18",
-      "cat": "negocio",
-      "topic": "Direção técnica e roadmap",
-      "kind": "quiz",
-      "mode": "codigo",
-      "q": "Qual prioridade a função devolve para cada projeto?",
-      "code": "def rice(reach, impact, confidence, effort):\n    return reach * impact * confidence / effort\na = rice(1000, 2, 0.5, 4)\nb = rice(200, 3, 1.0, 1)\nprint(a, b)",
-      "opts": [
-        "250.0 e 600.0: o projeto B vem primeiro, mesmo com menor alcance, por custar 1 pessoa-mês e ter confiança total.",
-        "250.0 e 600.0: A vem primeiro, pois o alcance é 5 vezes maior.",
-        "1000.0 e 200.0: A vem primeiro.",
-        "Erro de divisão por zero."
-      ],
-      "why": "A: 1000 × 2 × 0,5 ÷ 4 = 250. B: 200 × 3 × 1 ÷ 1 = 600. O score pondera alcance, impacto e confiança contra o esforço, por isso B ganha.",
-      "pro": "No RICE o esforço divide, então um projeto pequeno e certo pode ganhar de um grande e incerto, e eu mostro a conta."
-    },
-    {
-      "id": "d20261110-negocio-19",
-      "cat": "negocio",
-      "topic": "Direção técnica e roadmap",
-      "kind": "quiz",
-      "mode": "bolso",
-      "q": "Equipe de 5 pessoas por 13 semanas. Descontando 30% para reuniões, férias e suporte, quantos pessoas-dia úteis sobram?",
-      "opts": [
-        "Cerca de 228",
-        "325",
-        "Cerca de 98",
-        "Cerca de 290"
-      ],
-      "why": "5 × 13 × 5 = 325 pessoas-dia brutos. Com 30% de perda, 325 × 0,7 = 227,5. Planejar com 325 é o erro clássico de superestimar a capacidade.",
-      "pro": "Capacidade real é a bruta menos uns 30% de reunião, férias e suporte; em 13 semanas, cinco pessoas dão uns 228 dias úteis."
-    },
-    {
-      "id": "d20261110-negocio-20",
-      "cat": "negocio",
-      "topic": "Direção técnica e roadmap",
-      "kind": "flip",
-      "mode": "entrevista",
-      "q": "Como você monta um roadmap técnico de plataforma de dados para uma equipe pequena?",
-      "ans": "Começo pelos objetivos do negócio e pelas dores medidas: tempo perdido, falhas, custo. Divido a capacidade em três faixas: entregas de valor (~60%), confiabilidade e dívida (~25%) e imprevistos (~15%). Priorizo por valor, esforço e dependências, e publico o que ficou de fora com o motivo. Reviso a cada trimestre. Resultado: stakeholders entendem os trade-offs e o time não vive apagando incêndio.",
-      "pro": "Meu roadmap divide a capacidade entre valor, confiabilidade e imprevistos, e mostra o que ficou de fora e por quê."
-    },
-    {
-      "id": "d20261111-dados-01",
-      "cat": "dados",
-      "topic": "Séries temporais de sensores e historiadores (PI, Seeq)",
-      "kind": "quiz",
-      "mode": "reuniao",
-      "ctx": {
-        "who": "Engenheiro de processo",
-        "say": "O PI mostra média horária do forno estável em 850 °C, mas o operador viu um pico de 920 °C às 14h. O dado do historiador está errado?"
-      },
-      "q": "Fala de engenheiro de processo sobre séries temporais de sensores e historiadores: qual a melhor resposta?",
-      "opts": [
-        "Não necessariamente: a média horária suaviza picos. 5 min a 920 °C e 55 min a 845 °C dão média de 851 °C. Vou puxar o máximo por hora e o dado bruto das 14h para confirmar.",
-        "Sim, deve ser erro de coleta do PI. Vou abrir chamado com a TI.",
-        "Os dois estão certos, é só diferença de unidade.",
-        "Vou investigar e te retorno."
-      ],
-      "why": "Média ponderada: (5 x 920 + 55 x 845) / 60 = 51.075 / 60 = 851,25 °C. Agregações escondem eventos curtos; para pico use máximo ou dado bruto.",
-      "pro": "A média horária de 851 °C é compatível com um pico de 5 minutos a 920 °C; vou consultar o máximo por hora para confirmar."
-    },
-    {
-      "id": "d20261111-dados-02",
-      "cat": "dados",
-      "topic": "Séries temporais de sensores e historiadores (PI, Seeq)",
-      "kind": "chain",
-      "mode": "entrevista",
-      "ctx": {
-        "who": "Gestor técnico",
-        "say": "Temos 200 sensores com amostragem de 1 s, 10 s e 1 min e precisamos alinhá-los para treinar um soft sensor. Como você faria?"
-      },
-      "steps": [
-        {
-          "q": "Como alinhar os sensores no tempo?",
-          "opts": [
-            "Reamostrar para uma grade comum (ex.: 1 min), agregando por tipo: média para variáveis contínuas e último valor para estados.",
-            "Interpolar todos para 1 s, sem exceção.",
-            "Juntar por timestamp exato com inner join.",
-            "Descartar os sensores mais lentos."
-          ],
-          "why": "Uma grade comum com agregação coerente com a natureza da variável preserva informação. Inner join por timestamp exato perde quase tudo, e interpolar para 1 s inventa dado."
-        },
-        {
-          "q": "Um sensor ficou 40 min sem registrar. Preenche?",
-          "opts": [
-            "Depende da dinâmica: forward fill só em janela curta; gap longo vira faltante marcado, com flag, e a janela pode ser excluída.",
-            "Interpola linearmente sempre.",
-            "Preenche com a média global do sensor.",
-            "Remove o sensor do projeto."
-          ],
-          "why": "Em processo industrial, preencher 40 min pode inventar uma operação que não existiu. Marcar o gap preserva honestidade do dado."
-        },
-        {
-          "q": "Como dividir treino e teste?",
-          "opts": [
-            "Divisão cronológica: treina no passado e testa no futuro, com um intervalo entre os blocos.",
-            "Aleatória 80/20 por linha.",
-            "K-fold embaralhado.",
-            "Estratificada pelo valor do alvo."
-          ],
-          "why": "Leituras vizinhas são muito parecidas; split aleatório coloca quase-cópias nos dois lados e superestima o desempenho."
-        }
-      ],
-      "pro": "Em série de sensor eu reamostro numa grade comum, marco os gaps e valido sempre no tempo, nunca com split aleatório."
-    },
-    {
-      "id": "d20261111-dados-03",
-      "cat": "dados",
-      "topic": "Séries temporais de sensores e historiadores (PI, Seeq)",
-      "kind": "quiz",
-      "mode": "codigo",
-      "q": "Qual a diferença entre a e b?",
-      "code": "# leitura a cada 10 s, índice datetime\ns = df[\"pressao\"]\na = s.rolling(5).mean()\nb = s.rolling(\"5min\").mean()\n# a e b são iguais?",
-      "opts": [
-        "Não: a usa as últimas 5 linhas (50 s); b usa a janela de 5 minutos (até 30 linhas). Com buracos nos dados, a ainda cobre 5 linhas e b encolhe.",
-        "São iguais, \"5min\" é só outra forma de escrever 5.",
-        "b dá erro, rolling não aceita texto.",
-        "a usa 5 minutos e b usa 5 linhas."
-      ],
-      "why": "Com inteiro, rolling conta linhas. Com string de tempo, usa o intervalo no índice datetime. Em dado de sensor com falhas de coleta, janela por tempo é a que mantém o significado físico.",
-      "pro": "Em dado de sensor eu uso rolling por tempo, porque janela por número de linhas muda de significado quando há falha de coleta."
-    },
-    {
-      "id": "d20261111-dados-04",
-      "cat": "dados",
-      "topic": "Séries temporais de sensores e historiadores (PI, Seeq)",
-      "kind": "quiz",
-      "mode": "bolso",
-      "q": "Uma vazão oscila a cada 2 s (0,5 Hz). Qual a amostragem mínima do historiador para enxergar a oscilação?",
-      "opts": [
-        "Mínimo teórico de 1 amostra por segundo (2 x 0,5 Hz); na prática 2 a 3 por segundo.",
-        "1 amostra a cada 2 s, igual ao período.",
-        "1 amostra por minuto.",
-        "1 amostra a cada 10 s."
-      ],
-      "why": "Nyquist: amostrar pelo menos 2x a frequência de interesse. 2 x 0,5 Hz = 1 Hz. Amostrar uma vez por ciclo gera aliasing, e a oscilação some ou aparece falsa.",
-      "pro": "Para enxergar uma oscilação de 0,5 Hz preciso amostrar a pelo menos 1 Hz, e na prática a 2 ou 3 Hz."
-    },
-    {
-      "id": "d20261111-dados-05",
-      "cat": "dados",
-      "topic": "Séries temporais de sensores e historiadores (PI, Seeq)",
-      "kind": "flip",
-      "mode": "entrevista",
-      "q": "O historiador PI guarda só pontos que passam da compressão. Como isso afeta uma análise?",
-      "ans": "O PI aplica exception e compression com deadband: grava só quando o valor muda além da banda. O resultado é dado irregular, e sensor estável quase não tem pontos. Ausência de ponto não é falta de dado. Na análise, interpolo seguindo a regra do tag (degrau ou linear) e reamostro numa grade fixa. Num balanço de vazão, deadband alto distorcia o integral; reduzimos a banda e o erro caiu de 3% para menos de 0,5%.",
-      "pro": "Ponto ausente no PI quase sempre significa valor estável, então eu reamostro com a regra do tag antes de qualquer cálculo."
-    },
-    {
-      "id": "d20261111-dados-06",
-      "cat": "dados",
-      "topic": "Nuvem para dados (AWS, GCP, Azure)",
-      "kind": "quiz",
-      "mode": "reuniao",
-      "ctx": {
-        "who": "CFO",
-        "say": "A conta de nuvem de dados subiu de R$ 18 mil para R$ 27 mil por mês. O que aconteceu e o que vamos cortar?"
-      },
-      "q": "Fala de cfo sobre nuvem para dados: qual a melhor resposta?",
-      "opts": [
-        "Subiu 50% (R$ 9 mil). Vou abrir o custo por serviço e por tag: costuma ser query sem filtro de partição, cluster ligado fora do horário ou dado duplicado. Em 48h trago o top 3 com a economia estimada.",
-        "É crescimento natural do negócio, não há o que cortar.",
-        "Vamos migrar para outro provedor, que é mais barato.",
-        "Preciso de acesso ao billing para ver, depois falo."
-      ],
-      "why": "27 - 18 = 9 mil; 9 / 18 = 50%. Antes de decidir, o custo por serviço e tag aponta onde está o desperdício; trocar de provedor sem diagnóstico só muda a fatura de lugar.",
-      "pro": "O custo subiu 50%; em 48 horas trago os três maiores ofensores por serviço e tag, com a economia estimada de cada um."
-    },
-    {
-      "id": "d20261111-dados-07",
-      "cat": "dados",
-      "topic": "Nuvem para dados (AWS, GCP, Azure)",
-      "kind": "chain",
-      "mode": "entrevista",
-      "ctx": {
-        "who": "Gestor técnico",
-        "say": "Vamos guardar 5 TB de logs de sensores que são lidos raramente. Onde e como você armazena?"
-      },
-      "steps": [
-        {
-          "q": "Qual armazenamento você escolhe?",
-          "opts": [
-            "Armazenamento de objetos (S3, GCS ou Blob) em Parquet particionado por data, com lifecycle para classe fria.",
-            "Banco relacional gerenciado.",
-            "Disco de uma VM.",
-            "Tudo dentro do warehouse."
-          ],
-          "why": "Objeto é o mais barato por TB, durável e lido por qualquer engine. Parquet colunar e partição por data reduzem bytes lidos."
-        },
-        {
-          "q": "O que faz com dados sem leitura há 90 dias?",
-          "opts": [
-            "Move para classe infrequente ou archive, ciente do custo de recuperação e do tempo mínimo de permanência.",
-            "Apaga.",
-            "Mantém tudo na classe padrão.",
-            "Compacta em zip manualmente."
-          ],
-          "why": "Classes frias custam bem menos por GB, mas cobram recuperação e permanência mínima. Apagar logs pode violar auditoria."
-        },
-        {
-          "q": "Como evitar que alguém leia 5 TB por engano em uma query?",
-          "opts": [
-            "Partição com filtro obrigatório, dry run para estimar bytes e cota por projeto.",
-            "Pedir para tomarem cuidado.",
-            "Limitar a CPU do warehouse.",
-            "Bloquear o acesso dos analistas."
-          ],
-          "why": "Guardrails automáticos funcionam melhor que aviso: exigir partição, estimar antes de rodar e limitar bytes por consulta."
-        }
-      ],
-      "pro": "Para dado frio uso objeto em Parquet particionado, lifecycle para classe fria e guardrail de custo nas queries."
-    },
-    {
-      "id": "d20261111-dados-08",
-      "cat": "dados",
-      "topic": "Nuvem para dados (AWS, GCP, Azure)",
-      "kind": "quiz",
-      "mode": "codigo",
-      "q": "Por que essa query lê quase os 4 TB da tabela?",
-      "code": "SELECT cliente_id, SUM(valor)\nFROM `proj.vendas.pedidos`  -- 4 TB, partição: data_pedido\nWHERE DATE(criado_em) = \"2026-11-01\"\nGROUP BY cliente_id;",
-      "opts": [
-        "O filtro está em criado_em, mas a partição é data_pedido: sem filtrar a coluna de partição, o warehouse varre a tabela toda.",
-        "O GROUP BY força a leitura de todas as colunas.",
-        "SUM é a função mais cara do SQL.",
-        "As crases desativam o particionamento."
-      ],
-      "why": "Poda de partição só ocorre quando o filtro usa a coluna particionada. Filtrar outra coluna, mesmo correlata, cobra a varredura inteira.",
-      "pro": "Se a query não filtra a coluna de partição, eu pago pela tabela inteira, então confiro o filtro antes de rodar."
-    },
-    {
-      "id": "d20261111-dados-09",
-      "cat": "dados",
-      "topic": "Nuvem para dados (AWS, GCP, Azure)",
-      "kind": "quiz",
-      "mode": "bolso",
-      "q": "A saída para a internet custa cerca de US$ 0,09/GB. Quanto sai para exportar 10 TB do bucket para o datacenter do cliente?",
-      "opts": [
-        "Cerca de US$ 900 (10.000 GB x 0,09).",
-        "Cerca de US$ 90.",
-        "Cerca de US$ 9.000.",
-        "Zero, entrada e saída são grátis."
-      ],
-      "why": "10 TB = 10.000 GB (usando 1 TB = 1.000 GB). 10.000 x 0,09 = US$ 900. Entrada de dados costuma ser grátis, mas saída (egress) é cobrada.",
-      "pro": "Tirar 10 TB da nuvem custa uns US$ 900 de egress, então isso entra na conta antes de qualquer migração."
-    },
-    {
-      "id": "d20261111-dados-10",
-      "cat": "dados",
-      "topic": "Nuvem para dados (AWS, GCP, Azure)",
-      "kind": "flip",
-      "mode": "entrevista",
-      "q": "Como você escolhe entre AWS, GCP e Azure para uma plataforma de dados?",
-      "ans": "Começo pelo que o cliente já tem: contrato, identidade, dados e time. A diferença técnica entre os três em dados é pequena, e o custo de mudar é grande. Comparo custo total (compute, storage, egress e licenças), serviços gerenciados que reduzem operação e requisitos de residência de dados. Em indústria com Microsoft instalado, Azure costuma ganhar por integração. Fecho com um piloto de 2 semanas medindo custo e latência.",
-      "pro": "Eu escolho a nuvem pelo custo total e pelo que o cliente já usa, validando com um piloto, não por preferência técnica."
-    },
-    {
-      "id": "d20261111-dados-11",
-      "cat": "dados",
-      "topic": "Modelo em produção: API e batch",
-      "kind": "quiz",
-      "mode": "reuniao",
-      "ctx": {
-        "who": "PM de produto",
-        "say": "Quero o score de churn em tempo real no app, via API. Quanto tempo leva?"
-      },
-      "q": "Fala de pm de produto sobre modelo em produção: api e batch: qual a melhor resposta?",
-      "opts": [
-        "Dá, mas custa mais. Se o score só muda por dia, um batch noturno grava na tabela e o app lê em milissegundos, com menos risco de queda. Tempo real só vale se a decisão depende do evento do momento. Qual decisão o app toma?",
-        "Fechado, entrego em duas semanas.",
-        "Tempo real é inviável, só fazemos batch.",
-        "Preciso montar Kubernetes antes de falar de prazo."
-      ],
-      "why": "Batch é mais simples, barato e robusto quando as features não mudam intradia. A pergunta sobre a decisão evita construir latência que ninguém usa.",
-      "pro": "Se o score só muda uma vez por dia, batch resolve com menos custo e risco; tempo real só se a decisão depender do evento."
-    },
-    {
-      "id": "d20261111-dados-12",
-      "cat": "dados",
-      "topic": "Modelo em produção: API e batch",
-      "kind": "chain",
-      "mode": "entrevista",
-      "ctx": {
-        "who": "Gestor técnico",
-        "say": "Seu modelo vai ser servido por uma API com SLA de 200 ms. Como você prepara?"
-      },
-      "steps": [
-        {
-          "q": "Qual a primeira preocupação com a latência?",
-          "opts": [
-            "Carregar o modelo uma vez na inicialização e medir p95 e p99 de latência, não só a média.",
-            "Colocar GPU em tudo.",
-            "Reescrever o modelo em C++.",
-            "Guardar em cache todas as respostas."
-          ],
-          "why": "Carregar o modelo por requisição é o erro clássico de latência. SLA é sobre cauda: p95 e p99 mostram o que o usuário mais sofre."
-        },
-        {
-          "q": "O payload chega com um campo faltando. O que a API faz?",
-          "opts": [
-            "Valida o schema (ex.: Pydantic), devolve 422 claro ou usa um default documentado, e registra o caso.",
-            "Deixa quebrar com erro 500.",
-            "Imputa a média sem avisar.",
-            "Ignora a requisição."
-          ],
-          "why": "Validação na borda dá erro claro ao cliente e evita previsão silenciosamente errada."
-        },
-        {
-          "q": "Como lançar a v2 com segurança?",
-          "opts": [
-            "Shadow ou canary: v2 recebe cópia ou 5% do tráfego, comparo métricas e mantenho rollback por versão.",
-            "Troca tudo de madrugada.",
-            "Testa só no notebook.",
-            "Apaga a v1 depois do deploy."
-          ],
-          "why": "Shadow e canary expõem a v2 a dados reais sem risco total. Manter a v1 viabiliza o rollback imediato."
-        }
-      ],
-      "pro": "Sirvo modelo com validação de schema, métrica de cauda e lançamento em canary com rollback pronto."
-    },
-    {
-      "id": "d20261111-dados-13",
-      "cat": "dados",
-      "topic": "Modelo em produção: API e batch",
-      "kind": "quiz",
-      "mode": "codigo",
-      "q": "O que está errado nessa API e qual o efeito em produção?",
-      "code": "@app.post(\"/score\")\ndef score(x: Item):\n    model = joblib.load(\"modelo.pkl\")\n    p = model.predict_proba([x.feats])[0][1]\n    return {\"p\": p}",
-      "opts": [
-        "joblib.load roda a cada requisição, lendo disco toda vez: latência alta e consumo de memória. Carregar uma vez, fora do handler.",
-        "predict_proba retorna lista errada.",
-        "Falta async e por isso nada funciona.",
-        "Arquivo pkl não pode ser usado em API."
-      ],
-      "why": "Deserializar um modelo pode levar centenas de ms e vários MB por chamada. Carregue na inicialização do processo e reutilize o objeto.",
-      "pro": "Carregar o modelo dentro do endpoint paga leitura de disco a cada chamada; eu carrego uma vez na inicialização."
-    },
-    {
-      "id": "d20261111-dados-14",
-      "cat": "dados",
-      "topic": "Modelo em produção: API e batch",
-      "kind": "quiz",
-      "mode": "bolso",
-      "q": "Um modelo atende 50 req/s com 40 ms de latência média. Quantas requisições estão em processamento ao mesmo tempo?",
-      "opts": [
-        "Cerca de 2 (50 x 0,04 s); com folga para picos, 4 a 6 workers.",
-        "50.",
-        "40.",
-        "200."
-      ],
-      "why": "Lei de Little: concorrência = taxa x tempo = 50 x 0,04 = 2. Dimensiono workers com margem de 2x a 3x para absorver picos.",
-      "pro": "Concorrência é taxa vezes latência: 50 req/s a 40 ms são 2 requisições simultâneas, e eu dimensiono com folga em cima disso."
-    },
-    {
-      "id": "d20261111-dados-15",
-      "cat": "dados",
-      "topic": "Modelo em produção: API e batch",
-      "kind": "flip",
-      "mode": "entrevista",
-      "q": "Quando você escolheria batch em vez de API para servir um modelo?",
-      "ans": "Escolho batch quando a decisão não depende do evento do momento e as features mudam em escala de horas ou dias, como score de churn, de crédito pré-aprovado ou reposição de estoque. Roda de madrugada, grava numa tabela e quem consome só lê. É mais barato, fácil de reprocessar e sem risco de queda no horário de pico. Uso API quando a entrada só existe na hora, como antifraude no checkout, aceitando o custo de latência e disponibilidade.",
-      "pro": "Eu uso batch quando a decisão não precisa do evento na hora, porque é mais barato, simples de reprocessar e não cai no pico."
-    },
-    {
-      "id": "d20261111-dados-16",
-      "cat": "dados",
-      "topic": "Análise exploratória e qualidade de dados",
-      "kind": "quiz",
-      "mode": "reuniao",
-      "ctx": {
-        "who": "Diretora comercial",
-        "say": "Pode usar a base de clientes do CRM, ela está completa."
-      },
-      "q": "Fala de diretora comercial sobre análise exploratória e qualidade de dados: qual a melhor resposta?",
-      "opts": [
-        "Antes, rodei um perfil: 12% dos e-mails estão duplicados e 8% sem data de cadastro. Isso infla a base em até 12% e distorce recência. Deduplico por e-mail, documento a regra e entrego a base limpa em 1 dia, com o log do que removi.",
-        "Ok, uso como está.",
-        "A base está suja, não dá para analisar.",
-        "Vou excluir todas as linhas com qualquer problema."
-      ],
-      "why": "Quantificar o problema (12% e 8%) e propor correção com prazo mostra controle. Excluir tudo descartaria linhas úteis e viesaria a amostra.",
-      "pro": "Perfilei a base: 12% de e-mails duplicados e 8% sem data; deduplico por e-mail e entrego limpa em um dia com o log do que removi."
-    },
-    {
-      "id": "d20261111-dados-17",
-      "cat": "dados",
-      "topic": "Análise exploratória e qualidade de dados",
-      "kind": "chain",
-      "mode": "entrevista",
-      "ctx": {
-        "who": "Gestor técnico",
-        "say": "Chegou uma tabela de 2 milhões de pedidos. O que você faz nos primeiros 30 minutos?"
-      },
-      "steps": [
-        {
-          "q": "Quais checagens vêm primeiro?",
-          "opts": [
-            "Contagem de linhas, unicidade da chave, nulos por coluna, intervalo de datas e distribuição de valores.",
-            "Treinar um modelo baseline.",
-            "Plotar a matriz de correlação.",
-            "Perguntar ao dono se está tudo certo."
-          ],
-          "why": "Primeiro confirmo o que a tabela é: grão, chave e cobertura. Modelo ou correlação sobre dado não verificado produz conclusões falsas."
-        },
-        {
-          "q": "O valor tem mediana de R$ 80 e máximo de R$ 9,8 milhões. E agora?",
-          "opts": [
-            "Investigar o outlier na origem (erro de unidade, teste ou venda B2B real) antes de remover, e reportar mediana e percentis.",
-            "Remover tudo acima de 3 desvios padrão.",
-            "Manter e reportar só a média.",
-            "Winsorizar sem olhar o caso."
-          ],
-          "why": "Outlier pode ser erro ou o evento mais importante. Entender a origem vem antes de qualquer tratamento."
-        },
-        {
-          "q": "15% de nulos em renda. Como decide?",
-          "opts": [
-            "Entendo o mecanismo da ausência, crio uma flag de ausente, imputo com mediana por grupo se o modelo exigir e documento.",
-            "Dropo as linhas.",
-            "Preencho com zero.",
-            "Preencho com a média geral."
-          ],
-          "why": "Nulo pode carregar informação. A flag preserva esse sinal e a imputação por grupo evita distorcer a distribuição."
-        }
-      ],
-      "pro": "Primeiro verifico grão, chave e nulos; outlier eu investigo na origem antes de decidir remover."
-    },
-    {
-      "id": "d20261111-dados-18",
-      "cat": "dados",
-      "topic": "Análise exploratória e qualidade de dados",
-      "kind": "quiz",
-      "mode": "codigo",
-      "q": "Por que drop_duplicates não removeu nada, mas ainda há 800 ids repetidos?",
-      "code": "df = pd.read_csv(\"clientes.csv\")\nprint(df.shape)                    # (10000, 6)\ndf = df.drop_duplicates()\nprint(df.shape)                    # (10000, 6)\nprint(df[\"id\"].duplicated().sum()) # 800",
-      "opts": [
-        "drop_duplicates compara a linha inteira; os ids repetidos têm outras colunas diferentes (ex.: data de atualização). Defina qual versão manter com subset=[\"id\"] após ordenar.",
-        "É bug do pandas.",
-        "Falta inplace=True.",
-        "Os ids estão como float."
-      ],
-      "why": "Duplicata de linha e duplicata de chave são coisas distintas. Para manter a versão mais recente por id, ordene por data e use drop_duplicates(subset=\"id\", keep=\"last\").",
-      "pro": "Linha duplicada e id duplicado não são a mesma coisa; para ficar com a versão mais recente eu ordeno por data e deduplico pelo id."
-    },
-    {
-      "id": "d20261111-dados-19",
-      "cat": "dados",
-      "topic": "Análise exploratória e qualidade de dados",
-      "kind": "quiz",
-      "mode": "bolso",
-      "q": "Com Q1 = 40 e Q3 = 100, a partir de que valor a regra de Tukey marca um outlier superior?",
-      "opts": [
-        "Acima de 190 (Q3 + 1,5 x IQR, com IQR = 60).",
-        "Acima de 160.",
-        "Acima de 220.",
-        "Acima de 250."
-      ],
-      "why": "IQR = 100 - 40 = 60. Limite superior = 100 + 1,5 x 60 = 190. O limite inferior seria 40 - 90 = -50.",
-      "pro": "Pela regra de Tukey, com quartis 40 e 100, qualquer valor acima de 190 merece olhar de outlier."
-    },
-    {
-      "id": "d20261111-dados-20",
-      "cat": "dados",
-      "topic": "Análise exploratória e qualidade de dados",
-      "kind": "flip",
-      "mode": "entrevista",
-      "q": "Como você decide se remove ou mantém um outlier?",
-      "ans": "Primeiro descubro a causa. Se é erro de medição ou de unidade, corrijo ou removo e registro. Se é um evento real, como uma venda grande, mantenho e uso métricas robustas, como mediana e percentis, ou modelo menos sensível. Nunca removo só por estar longe da média. Documento a regra para que o resultado seja reproduzível, e comparo a análise com e sem o ponto para mostrar quanto ele muda a conclusão.",
-      "pro": "Eu não removo outlier só por estar longe; descubro a causa, documento e mostro quanto ele muda a conclusão."
-    },
     {
       "id": "d20261111-estat-01",
       "cat": "estat",
@@ -36201,6 +34419,1832 @@
       "q": "Como você explica a um executivo o valor de um modelo com 85% de acurácia?",
       "ans": "Não falo de acurácia, falo do que muda na decisão. Pergunto qual decisão o modelo apoia e quanto custa cada tipo de erro. Depois faço a conta: com o modelo, quantos casos a mais acertamos, quanto custa cada erro e qual a diferença em reais contra o processo atual. Mostro faixas e premissas. O trade-off é simplificar demais. O resultado é um número que o executivo compara com o custo do projeto.",
       "pro": "Eu troco acurácia por reais: quantos erros a menos, quanto custa cada um e qual a diferença contra o processo atual."
+    },
+    {
+      "id": "d20261129-dados-01",
+      "cat": "dados",
+      "topic": "Análise exploratória e qualidade de dados",
+      "kind": "quiz",
+      "mode": "reuniao",
+      "ctx": {
+        "who": "Diretora de operações",
+        "say": "A base de pedidos tem 4% de frete nulo. Posso ignorar e seguir com o dashboard?"
+      },
+      "q": "Qual a melhor resposta à diretora?",
+      "opts": [
+        "Antes de ignorar, vejo onde os 4% se concentram. Se estiverem espalhados, descarto com nota no dashboard; se vierem de um só parceiro de entrega, é falha de integração e distorce o frete médio. Trago a quebra por parceiro hoje.",
+        "Pode seguir: 4% é pouco e não muda a média.",
+        "Preencho tudo com a média do frete e pronto.",
+        "Vou investigar e volto quando tiver uma resposta."
+      ],
+      "why": "Nulo concentrado em um grupo não é aleatório: enviesa a média e esconde uma falha de origem. Nulo espalhado quase não altera a análise. Olhar a distribuição dos nulos custa minutos e evita um número errado no dashboard.",
+      "pro": "Antes de ignorar nulos eu verifico se eles são aleatórios ou concentrados, porque nulo concentrado distorce o número."
+    },
+    {
+      "id": "d20261129-dados-02",
+      "cat": "dados",
+      "topic": "Análise exploratória e qualidade de dados",
+      "kind": "chain",
+      "mode": "entrevista",
+      "ctx": {
+        "who": "Gestor de dados",
+        "say": "Chegou um CSV de 2 milhões de linhas de clientes de um parceiro. Como você começa?"
+      },
+      "steps": [
+        {
+          "q": "Qual o primeiro passo antes de qualquer gráfico?",
+          "opts": [
+            "Ver formato, tipos, nulos por coluna e duplicatas na chave, para saber o que o arquivo realmente contém.",
+            "Treinar um modelo rápido para ver se os dados servem.",
+            "Abrir no Excel e olhar as primeiras linhas.",
+            "Remover todos os outliers pelo critério do IQR."
+          ],
+          "why": "Perfil estrutural (shape, tipos, nulos, chave única) mostra problemas baratos de achar antes de gastar tempo com gráfico ou modelo."
+        },
+        {
+          "q": "A coluna idade tem mínimo -1, máximo 999 e 12% de zeros. O que faz?",
+          "opts": [
+            "Tratar -1, 0 e 999 como prováveis códigos de ausente, confirmar com o dono do dado e converter em NaN com uma flag.",
+            "Remover como outliers pelo IQR.",
+            "Manter, porque a média absorve.",
+            "Trocar pela mediana sem olhar mais nada."
+          ],
+          "why": "Valores sentinela são ausência codificada, não dado extremo. Confirmar com a origem evita imputar errado e a flag preserva a informação."
+        },
+        {
+          "q": "Como evitar que o problema volte na próxima carga?",
+          "opts": [
+            "Transformar as checagens em testes automáticos no pipeline (faixas, nulos, unicidade) que falham a carga e avisam o time.",
+            "Pedir ao parceiro para ter mais cuidado.",
+            "Olhar o arquivo manualmente toda semana.",
+            "Aceitar o erro e documentar em um wiki."
+          ],
+          "why": "Qualidade só se sustenta quando a verificação é código que roda toda vez, não atenção humana."
+        }
+      ],
+      "pro": "Eu perfilo o dado antes de modelar e transformo cada checagem em teste automático que barra a carga."
+    },
+    {
+      "id": "d20261129-dados-03",
+      "cat": "dados",
+      "topic": "Análise exploratória e qualidade de dados",
+      "kind": "quiz",
+      "mode": "codigo",
+      "q": "O que este código imprime e por quê?",
+      "code": "df = pd.DataFrame({'v': [10, 20, None, 40]})\nprint(df['v'].mean(), df['v'].fillna(0).mean())",
+      "opts": [
+        "23.33 e 17.5: mean() ignora NaN por padrão (70/3), e preencher com 0 conta o NaN como valor (70/4), puxando a média para baixo.",
+        "25.0 e 17.5: o NaN conta como a média dos demais.",
+        "nan e 17.5: mean() propaga NaN no pandas.",
+        "23.33 e 23.33: fillna(0) não muda a média."
+      ],
+      "why": "Soma dos valores = 70. Sem o NaN, são 3 observações: 70/3 = 23,33. Com fillna(0) são 4: 70/4 = 17,5. Imputar 0 sem critério vira uma decisão de negócio escondida.",
+      "pro": "Imputar zero muda a média sem avisar, então eu decido o tratamento de nulos de forma explícita."
+    },
+    {
+      "id": "d20261129-dados-04",
+      "cat": "dados",
+      "topic": "Análise exploratória e qualidade de dados",
+      "kind": "quiz",
+      "mode": "bolso",
+      "q": "Tabela de pedidos: 1.200.000 linhas e 1.150.000 pedido_id únicos, duplicatas são cópias exatas. Em quanto o faturamento somado fica inflado?",
+      "chart": {
+        "type": "bar",
+        "title": "Linhas vs pedidos únicos",
+        "labels": [
+          "Linhas",
+          "Pedidos únicos"
+        ],
+        "series": [
+          {
+            "name": "Quantidade",
+            "values": [
+              1200000,
+              1150000
+            ]
+          }
+        ]
+      },
+      "opts": [
+        "Cerca de 4,3%: são 50 mil linhas extras sobre 1,15 milhão de pedidos reais.",
+        "Cerca de 50%, pois metade das linhas se repete.",
+        "Cerca de 0,4%, que é desprezível.",
+        "Cerca de 8,7%, o dobro das linhas extras."
+      ],
+      "why": "Linhas extras = 1.200.000 - 1.150.000 = 50.000. A base correta é a receita real, de 1.150.000 pedidos: 50.000/1.150.000 = 4,35%. Em reunião, a conta rápida é extras sobre únicos.",
+      "pro": "Duplicata de 50 mil sobre 1,15 milhão de pedidos infla o faturamento em cerca de 4%."
+    },
+    {
+      "id": "d20261129-dados-05",
+      "cat": "dados",
+      "topic": "Análise exploratória e qualidade de dados",
+      "kind": "flip",
+      "mode": "entrevista",
+      "q": "Como você decide entre remover, imputar ou manter valores nulos em uma análise?",
+      "ans": "Primeiro entendo por que o dado é nulo: aleatório, erro de integração ou ausência com significado (cliente sem pedido). Se for poucos e aleatório, removo e registro. Se for concentrado, corrijo a origem. Se tiver significado, mantenho com uma flag. Imputo só quando o modelo exige, com mediana ou modelo, testando o impacto na métrica. Sempre documento a decisão, porque muda o resultado.",
+      "pro": "Eu só trato um nulo depois de saber por que ele existe, e registro a decisão para quem for ler."
+    },
+    {
+      "id": "d20261129-dados-06",
+      "cat": "dados",
+      "topic": "Nuvem para dados (AWS, GCP, Azure)",
+      "kind": "quiz",
+      "mode": "reuniao",
+      "ctx": {
+        "who": "CFO",
+        "say": "A conta do BigQuery foi de R$ 8 mil para R$ 31 mil em um mês. O que aconteceu e o que fazemos?"
+      },
+      "q": "Qual a melhor resposta a cFO sobre \"A conta do BigQuery foi de R$ 8 mil para R$ 31 mil em um mês. O que…\"?",
+      "opts": [
+        "No BigQuery sob demanda se paga por bytes lidos, então um SELECT * sem filtro de partição em tabela grande explica o salto. Hoje olho os jobs por usuário, amanhã trago os 5 maiores gastos e proponho exigir filtro de partição e cota por projeto.",
+        "A nuvem encareceu e não há muito o que fazer.",
+        "Devemos migrar para outro provedor mais barato.",
+        "Vou investigar e te aviso."
+      ],
+      "why": "Preço por bytes lidos faz um uso descuidado multiplicar o custo. A causa se vê no histórico de jobs, e as contenções são filtro de partição obrigatório e cota. Isso dá número, causa e prazo ao CFO.",
+      "pro": "Eu explico o aumento da conta pelo histórico de jobs e proponho controles, como filtro de partição obrigatório e cota."
+    },
+    {
+      "id": "d20261129-dados-07",
+      "cat": "dados",
+      "topic": "Nuvem para dados (AWS, GCP, Azure)",
+      "kind": "chain",
+      "mode": "entrevista",
+      "ctx": {
+        "who": "Gestor de engenharia de dados",
+        "say": "Precisamos guardar 5 TB por ano de logs de sensores, consultados raramente. Qual seu desenho?"
+      },
+      "steps": [
+        {
+          "q": "Onde e em que formato você guarda?",
+          "opts": [
+            "Em object storage (S3/GCS) em Parquet particionado por data, com regra de ciclo de vida para classes mais baratas.",
+            "Em um banco relacional transacional grande.",
+            "Em disco de uma VM.",
+            "Em CSVs em uma pasta compartilhada."
+          ],
+          "why": "Object storage é barato e durável; Parquet colunar e partição por data reduzem bytes lidos e custo de consulta."
+        },
+        {
+          "q": "Como consultar de vez em quando sem manter um cluster ligado?",
+          "opts": [
+            "Engine serverless sobre os arquivos (Athena ou BigQuery com tabela externa), pagando por bytes lidos.",
+            "Spark em cluster ligado 24 horas.",
+            "Carregar tudo em um Postgres.",
+            "Baixar os arquivos para o notebook."
+          ],
+          "why": "Para uso eventual, serverless evita custo ocioso. Parquet e partição baixam o custo por consulta."
+        },
+        {
+          "q": "Como dar acesso ao time de analistas com segurança?",
+          "opts": [
+            "Papéis IAM por grupo com privilégio mínimo, sem chaves fixas no código e com dados sensíveis mascarados.",
+            "Compartilhar a chave de acesso do administrador.",
+            "Deixar o bucket público com uma URL difícil.",
+            "Dar a cada pessoa uma conta com acesso total."
+          ],
+          "why": "Privilégio mínimo e identidade por grupo permitem auditar e revogar acesso sem trocar segredos compartilhados."
+        }
+      ],
+      "pro": "Para log frio eu uso object storage em Parquet particionado e consulta serverless, com acesso por papéis."
+    },
+    {
+      "id": "d20261129-dados-08",
+      "cat": "dados",
+      "topic": "Nuvem para dados (AWS, GCP, Azure)",
+      "kind": "quiz",
+      "mode": "codigo",
+      "q": "A tabela está particionada por data_evento (10 TB). O que acontece com o custo desta consulta?",
+      "code": "-- tabela particionada por data_evento\nSELECT cliente_id, valor\nFROM `proj.vendas.eventos`\nWHERE DATE(timestamp_evento) = '2026-11-01';",
+      "opts": [
+        "Varre a tabela inteira, porque o filtro é sobre timestamp_evento e não sobre a coluna de partição; filtrar por data_evento corta o custo.",
+        "Lê só o dia 01/11, pois há um WHERE por data.",
+        "Falha por falta de índice na coluna de data.",
+        "Custa só as duas colunas de um dia, por ser armazenamento colunar."
+      ],
+      "why": "A poda de partição exige filtro direto na coluna de partição. Filtrar por outra coluna, mesmo que derive da data, lê todas as partições. Armazenamento colunar reduz as colunas lidas, não as linhas.",
+      "pro": "Em tabela particionada eu sempre filtro pela coluna de partição, senão pago para ler a tabela inteira."
+    },
+    {
+      "id": "d20261129-dados-09",
+      "cat": "dados",
+      "topic": "Nuvem para dados (AWS, GCP, Azure)",
+      "kind": "quiz",
+      "mode": "bolso",
+      "q": "Armazenar 10 TB em object storage padrão custa cerca de US$ 0,023 por GB-mês. Qual a ordem de grandeza da conta mensal?",
+      "opts": [
+        "Cerca de US$ 230 por mês.",
+        "Cerca de US$ 23 por mês.",
+        "Cerca de US$ 2.300 por mês.",
+        "Cerca de US$ 23.000 por mês."
+      ],
+      "why": "10 TB = 10.000 GB. 10.000 × 0,023 = US$ 230 por mês. Armazenar é barato; o custo grande costuma estar em consultar e mover dados, não em guardar.",
+      "pro": "Guardar 10 TB custa na casa de US$ 230 por mês, então o custo real está em consulta e transferência."
+    },
+    {
+      "id": "d20261129-dados-10",
+      "cat": "dados",
+      "topic": "Nuvem para dados (AWS, GCP, Azure)",
+      "kind": "flip",
+      "mode": "entrevista",
+      "q": "Como você controla o custo de nuvem em um time de dados?",
+      "ans": "Primeiro dou visibilidade: etiquetas por projeto e dashboard de custo por equipe. Depois ataco os maiores gastos: filtro de partição obrigatório, cotas por usuário, desligamento automático de clusters ociosos e ciclo de vida do armazenamento. Defino um orçamento com alerta em 80%. Resultado típico: 30 a 50% de economia sem perder entrega, e o time passa a decidir sabendo o preço.",
+      "pro": "Eu controlo custo de nuvem com visibilidade por projeto, limites automáticos e revisão dos maiores gastos."
+    },
+    {
+      "id": "d20261129-dados-11",
+      "cat": "dados",
+      "topic": "SQL: JOINs, grão e cardinalidade",
+      "kind": "quiz",
+      "mode": "trabalho",
+      "ctx": {
+        "who": "PM",
+        "say": "Juntei pedidos com itens e a receita total dobrou no dashboard. Os dados vieram errados?"
+      },
+      "q": "Qual a melhor resposta no Slack?",
+      "opts": [
+        "Provável fan-out: pedidos tem 1 linha por pedido e itens tem N, então somar valor_pedido depois do JOIN repete o valor por item. Vou agregar itens antes de juntar e conferir com um SUM direto em pedidos.",
+        "Os dados de origem estão errados, vou abrir um chamado.",
+        "Troca para LEFT JOIN que resolve.",
+        "Coloca DISTINCT dentro do SUM."
+      ],
+      "why": "O JOIN multiplica linhas do lado um pela cardinalidade do lado muitos. Trocar o tipo de JOIN não muda isso. DISTINCT no SUM remove valores iguais legítimos. A saída é agregar no grão certo antes de juntar.",
+      "pro": "Quando a soma dobra depois de um JOIN, eu suspeito de fan-out e agrego no grão certo antes de juntar."
+    },
+    {
+      "id": "d20261129-dados-12",
+      "cat": "dados",
+      "topic": "SQL: JOINs, grão e cardinalidade",
+      "kind": "chain",
+      "mode": "entrevista",
+      "ctx": {
+        "who": "Gestor de analytics",
+        "say": "Tenho clientes (1 milhão de linhas) e pedidos (3 milhões). Preciso dos clientes que nunca compraram."
+      },
+      "steps": [
+        {
+          "q": "Como você escreve isso?",
+          "opts": [
+            "LEFT JOIN de clientes para pedidos e filtro de pedidos.cliente_id IS NULL, ou NOT EXISTS.",
+            "INNER JOIN e depois contar.",
+            "JOIN de pedidos com clientes e DISTINCT.",
+            "UNION das duas tabelas."
+          ],
+          "why": "LEFT JOIN mantém todos os clientes e deixa NULL onde não há pedido. O filtro IS NULL isola quem nunca comprou."
+        },
+        {
+          "q": "Uma analista colocou WHERE pedidos.status = 'pago' em um LEFT JOIN e sumiram clientes. Por quê?",
+          "opts": [
+            "O WHERE descarta as linhas com NULL do lado direito, o que transforma o LEFT em INNER; a condição deveria ficar no ON.",
+            "LEFT JOIN não aceita filtros.",
+            "status é palavra reservada.",
+            "O banco ignora o WHERE em JOINs."
+          ],
+          "why": "Filtro no WHERE roda depois do JOIN e elimina os NULLs. Condição do lado direito deve ir no ON para preservar os clientes sem pedido."
+        },
+        {
+          "q": "Como checar se o JOIN não duplicou linhas?",
+          "opts": [
+            "Comparar a contagem antes e depois e testar unicidade da chave do lado um (COUNT(*) contra COUNT(DISTINCT chave)).",
+            "Olhar as 10 primeiras linhas.",
+            "Confiar no resultado se rodou sem erro.",
+            "Usar DISTINCT em tudo."
+          ],
+          "why": "Duplicação é silenciosa. A contagem e a unicidade da chave são testes baratos que a revelam."
+        }
+      ],
+      "pro": "Depois de todo JOIN eu comparo contagens e testo a unicidade da chave do lado um."
+    },
+    {
+      "id": "d20261129-dados-13",
+      "cat": "dados",
+      "topic": "SQL: JOINs, grão e cardinalidade",
+      "kind": "quiz",
+      "mode": "codigo",
+      "q": "Quantas linhas retorna este INNER JOIN?",
+      "code": "SELECT COUNT(*) FROM a JOIN b ON a.k = b.k;\n-- a.k: 1, 1, 2\n-- b.k: 1, 1, NULL",
+      "opts": [
+        "4: cada 1 de a casa com os dois 1 de b (2 × 2); o 2 e o NULL não casam com nada.",
+        "3: uma linha por linha de a.",
+        "5: todas as linhas de b e a.",
+        "6: o produto de 3 × 3 linhas."
+      ],
+      "why": "a.k = {1,1,2}, b.k = {1,1,NULL}. Cada 1 de a casa com 2 linhas de b: 2 × 2 = 4. O 2 não tem par, e NULL nunca é igual a nada. Chaves repetidas dos dois lados multiplicam linhas.",
+      "pro": "Chave repetida nos dois lados multiplica linhas, e NULL nunca casa em um JOIN."
+    },
+    {
+      "id": "d20261129-dados-14",
+      "cat": "dados",
+      "topic": "SQL: JOINs, grão e cardinalidade",
+      "kind": "quiz",
+      "mode": "bolso",
+      "q": "Pedidos: 100 mil linhas, R$ 5 mi de receita. Cada pedido tem exatamente 3 itens (300 mil linhas). Que receita aparece ao somar valor_pedido depois do JOIN?",
+      "chart": {
+        "type": "bar",
+        "title": "Receita (R$ mi)",
+        "labels": [
+          "Real",
+          "Após JOIN"
+        ],
+        "series": [
+          {
+            "name": "Receita",
+            "values": [
+              5,
+              15
+            ]
+          }
+        ]
+      },
+      "opts": [
+        "R$ 15 mi: cada pedido se repete 3 vezes, então a soma triplica.",
+        "R$ 5 mi, porque a receita não muda ao juntar.",
+        "R$ 1,7 mi, por se dividir entre os itens.",
+        "R$ 8 mi, a média entre os dois grãos."
+      ],
+      "why": "Depois do JOIN há 300 mil linhas, e cada pedido aparece 3 vezes com o mesmo valor_pedido. A soma vira 3 × R$ 5 mi = R$ 15 mi. A conta de cabeça é multiplicar pela cardinalidade média.",
+      "pro": "Somar uma coluna do lado um depois de juntar com N linhas multiplica o valor por N."
+    },
+    {
+      "id": "d20261129-dados-15",
+      "cat": "dados",
+      "topic": "SQL: JOINs, grão e cardinalidade",
+      "kind": "flip",
+      "mode": "entrevista",
+      "q": "Explique grão de uma tabela e por que ele importa ao fazer JOIN.",
+      "ans": "Grão é o que uma linha representa: um pedido, um item de pedido, um cliente por dia. Ao juntar tabelas com grãos diferentes, o lado de menor grão se repete e as somas inflam. Antes de juntar, eu declaro o grão de cada tabela, agrego para o grão do resultado desejado e valido com contagem e unicidade da chave. Isso evita o bug mais comum de receita duplicada.",
+      "pro": "Antes de qualquer JOIN eu declaro o grão de cada tabela e o grão do resultado."
+    },
+    {
+      "id": "d20261129-dados-16",
+      "cat": "dados",
+      "topic": "Git, testes e código reprodutível",
+      "kind": "quiz",
+      "mode": "trabalho",
+      "ctx": {
+        "who": "Engenheiro de dados",
+        "say": "O notebook do Rafael roda na máquina dele e quebra no CI. Aprovo o merge mesmo assim?"
+      },
+      "q": "Qual sua resposta no PR?",
+      "opts": [
+        "Ainda não: peço para fixar versões em requirements ou lock, mover a lógica para funções testáveis e rodar o notebook limpo no CI. Rodar em ambiente limpo prova reprodutibilidade, e liberamos o merge assim que passar.",
+        "Aprova, na máquina dele funciona.",
+        "Pede para ele rodar o CI de novo até passar.",
+        "Desliga o CI, que só atrapalha."
+      ],
+      "why": "Falha no CI revela dependência implícita da máquina dele (versão, arquivo local, ordem de células). Fixar versões e testar em ambiente limpo é o que torna o resultado reproduzível por qualquer pessoa.",
+      "pro": "Se só roda na máquina de quem escreveu, não é reproduzível, então peço dependências fixas e teste em ambiente limpo."
+    },
+    {
+      "id": "d20261129-dados-17",
+      "cat": "dados",
+      "topic": "Git, testes e código reprodutível",
+      "kind": "chain",
+      "mode": "entrevista",
+      "ctx": {
+        "who": "Tech lead",
+        "say": "Como você organiza código de análise e de modelo em um time de cinco pessoas?"
+      },
+      "steps": [
+        {
+          "q": "Qual fluxo de trabalho com Git você adota?",
+          "opts": [
+            "Branches curtas, pull request com revisão e commits pequenos com mensagem clara.",
+            "Todo mundo comita direto na main.",
+            "Cada pessoa mantém sua cópia do notebook.",
+            "Um commit por semana com tudo."
+          ],
+          "why": "Branches curtas e revisão reduzem conflito e dão histórico legível, o que facilita achar quando algo quebrou."
+        },
+        {
+          "q": "Alguém subiu uma senha de banco em um commit. O que você faz primeiro?",
+          "opts": [
+            "Revoga e rotaciona a credencial imediatamente; limpar o histórico vem depois, pois o segredo já vazou.",
+            "Apaga o arquivo no commit seguinte.",
+            "Avisa o time para não usar a senha.",
+            "Espera a próxima sprint."
+          ],
+          "why": "Segredo no histórico deve ser considerado vazado. Trocar a credencial é o que elimina o risco, e depois se previne com varredura de segredos."
+        },
+        {
+          "q": "Que testes você coloca em um pipeline de dados?",
+          "opts": [
+            "Testes unitários das transformações com dados de exemplo e testes de dados (nulos, unicidade, faixas) rodando no CI.",
+            "Nenhum, o resultado se confere no dashboard.",
+            "Só testes de interface.",
+            "Um teste manual por mês."
+          ],
+          "why": "Transformação testada e dado validado pegam erro antes de chegar ao dashboard."
+        }
+      ],
+      "pro": "Eu trabalho com branches curtas, revisão e testes de código e de dados rodando no CI."
+    },
+    {
+      "id": "d20261129-dados-18",
+      "cat": "dados",
+      "topic": "Git, testes e código reprodutível",
+      "kind": "quiz",
+      "mode": "codigo",
+      "q": "O que este código imprime (tema: git, testes e código reprodutível)?",
+      "code": "def add(x, lst=[]):\n    lst.append(x)\n    return lst\n\nprint(add(1), add(2))",
+      "opts": [
+        "[1, 2] [1, 2]: o valor padrão lst=[] é criado uma vez e compartilhado entre as chamadas.",
+        "[1] [2]: cada chamada recebe uma lista nova.",
+        "[1] [1, 2]: a primeira impressão não vê a segunda chamada.",
+        "Erro: lista como argumento padrão não é permitida."
+      ],
+      "why": "Em Python o argumento padrão é avaliado uma vez, na definição da função. As duas chamadas alteram a mesma lista, e o print só roda depois das duas, então mostra [1, 2] duas vezes. Isso gera testes que passam sozinhos e falham juntos.",
+      "pro": "Argumento padrão mutável vira estado compartilhado, então eu uso None e crio a lista dentro da função."
+    },
+    {
+      "id": "d20261129-dados-19",
+      "cat": "dados",
+      "topic": "Git, testes e código reprodutível",
+      "kind": "quiz",
+      "mode": "bolso",
+      "q": "Regra de bolso para revisão de código: até que tamanho de pull request a revisão ainda é eficaz?",
+      "opts": [
+        "Até cerca de 400 linhas alteradas; acima disso o revisor perde atenção e deixa passar defeitos.",
+        "Quanto maior o PR, mais completa a revisão.",
+        "Até 5.000 linhas, desde que haja descrição.",
+        "O tamanho não influencia a qualidade da revisão."
+      ],
+      "why": "Estudos de revisão mostram que a taxa de defeitos encontrados cai bem depois de cerca de 200 a 400 linhas. Dividir uma mudança em PRs pequenos acelera a revisão e deixa o histórico limpo.",
+      "pro": "Eu mantenho PRs com menos de cerca de 400 linhas, porque PR gigante recebe aprovação sem leitura."
+    },
+    {
+      "id": "d20261129-dados-20",
+      "cat": "dados",
+      "topic": "Git, testes e código reprodutível",
+      "kind": "flip",
+      "mode": "entrevista",
+      "q": "Como você garante que a análise feita hoje possa ser reproduzida daqui a seis meses?",
+      "ans": "Versiono o código no Git, travo as dependências em um arquivo de versões ou imagem Docker, fixo a semente aleatória e registro de onde veio o dado, com data da extração ou snapshot. Parametrizo caminhos e datas, rodo tudo de ponta a ponta em ambiente limpo antes de entregar e deixo um README com o comando para reproduzir. Assim, qualquer pessoa chega ao mesmo número.",
+      "pro": "Para reproduzir daqui a seis meses eu travo versões, fixo a semente, registro a origem do dado e deixo um comando único."
+    },
+    {
+      "id": "d20261129-estat-01",
+      "cat": "estat",
+      "topic": "Estatística descritiva e distribuições",
+      "kind": "quiz",
+      "mode": "reuniao",
+      "ctx": {
+        "who": "Diretora comercial",
+        "say": "O ticket médio é de R$ 180, então o cliente típico gasta R$ 180, certo?"
+      },
+      "q": "Qual a melhor resposta?",
+      "opts": [
+        "Não necessariamente: com cauda longa, poucos clientes grandes puxam a média. A mediana é R$ 95, ou seja, metade gasta menos que isso. Para política de preço uso mediana e percentis, e te mostro a distribuição hoje.",
+        "Certo, a média representa o cliente típico.",
+        "A mediana é sempre melhor que a média, então ignore a média.",
+        "Preciso de mais dados para dizer qualquer coisa."
+      ],
+      "why": "Com distribuição assimétrica à direita a média fica acima da mediana. Se a média é R$ 180 e a mediana R$ 95, os grandes clientes puxam o valor. Nenhuma das duas é sempre melhor: depende da decisão.",
+      "pro": "Média e mediana contam coisas diferentes, e quando elas se afastam eu mostro a distribuição."
+    },
+    {
+      "id": "d20261129-estat-02",
+      "cat": "estat",
+      "topic": "Estatística descritiva e distribuições",
+      "kind": "chain",
+      "mode": "entrevista",
+      "ctx": {
+        "who": "Gestor de suporte",
+        "say": "O tempo de primeira resposta tem média de 4 horas e p95 de 30 horas. Como você lê isso?"
+      },
+      "steps": [
+        {
+          "q": "O que a distância entre média e p95 diz?",
+          "opts": [
+            "A distribuição é muito assimétrica à direita: a maioria responde rápido e uma cauda de casos lentos puxa a média.",
+            "Que os dados estão errados.",
+            "Que todos os tickets demoram 4 horas.",
+            "Que a mediana é igual ao p95."
+          ],
+          "why": "p95 muito acima da média indica cauda longa. A média esconde a experiência do cliente que espera mais de um dia."
+        },
+        {
+          "q": "Qual métrica você coloca no SLA?",
+          "opts": [
+            "Percentis (p90 ou p95) e a porcentagem dentro do prazo, porque a média esconde a cauda.",
+            "Apenas a média.",
+            "O valor máximo observado.",
+            "O desvio padrão."
+          ],
+          "why": "SLA protege o cliente pior atendido, e percentil mede isso. Máximo oscila demais e média esconde a cauda."
+        },
+        {
+          "q": "O que faz com os 5% mais lentos?",
+          "opts": [
+            "Segmentar a cauda por tipo de problema, canal e fila para achar causa comum antes de propor mudança.",
+            "Remover como outliers.",
+            "Ignorar, são só 5%.",
+            "Contratar mais gente."
+          ],
+          "why": "A cauda costuma ter causa concentrada (fila específica, produto novo). Segmentar antes de agir evita solução cara no lugar errado."
+        }
+      ],
+      "pro": "Eu acompanho tempo de resposta por percentil, porque a média esconde a cauda longa."
+    },
+    {
+      "id": "d20261129-estat-03",
+      "cat": "estat",
+      "topic": "Estatística descritiva e distribuições",
+      "kind": "quiz",
+      "mode": "codigo",
+      "q": "O que este código imprime (média, mediana e desvio padrão)?",
+      "code": "x = [10, 12, 11, 13, 200]\nprint(np.mean(x), np.median(x), np.std(x))",
+      "opts": [
+        "49.2, 12.0 e cerca de 75.4: um outlier arrasta média e desvio; a mediana quase não muda.",
+        "49.2, 12.0 e cerca de 84.3: np.std usa n-1 por padrão.",
+        "12.0, 49.2 e cerca de 75.4: a ordem das medidas está trocada.",
+        "49.2, 11.5 e cerca de 5.7: o desvio ignora o valor 200."
+      ],
+      "why": "Soma = 246, média = 49,2. A mediana é o valor central ordenado: 12. Desvio com n no divisor: raiz de 28.430,8/5 = 75,4. np.std usa ddof=0 por padrão; pandas usa n-1 (84,3).",
+      "pro": "Um único valor extremo move média e desvio, então eu confiro a mediana antes de descrever o dado."
+    },
+    {
+      "id": "d20261129-estat-04",
+      "cat": "estat",
+      "topic": "Estatística descritiva e distribuições",
+      "kind": "quiz",
+      "mode": "bolso",
+      "q": "Peças com comprimento normal, média de 50 mm e desvio de 0,2 mm. Qual fração fica fora de 49,6 a 50,4 mm (2 desvios)?",
+      "chart": {
+        "type": "bar",
+        "title": "Cobertura da normal (%)",
+        "labels": [
+          "1 desvio",
+          "2 desvios",
+          "3 desvios"
+        ],
+        "series": [
+          {
+            "name": "Dentro do intervalo",
+            "values": [
+              68,
+              95,
+              99.7
+            ]
+          }
+        ]
+      },
+      "opts": [
+        "Cerca de 5%: o intervalo de 2 desvios cobre aproximadamente 95% da distribuição normal.",
+        "Cerca de 0,3%, o equivalente a 3 desvios.",
+        "Cerca de 32%, o equivalente a 1 desvio.",
+        "Cerca de 0,05%."
+      ],
+      "why": "Regra 68-95-99,7: 1 desvio cobre 68%, 2 desvios cobrem 95% e 3 desvios, 99,7%. Fora de 2 desvios sobram cerca de 5% (4,55% exatos).",
+      "pro": "Pela regra 68-95-99,7, fora de dois desvios ficam cerca de 5% das observações em uma normal."
+    },
+    {
+      "id": "d20261129-estat-05",
+      "cat": "estat",
+      "topic": "Estatística descritiva e distribuições",
+      "kind": "flip",
+      "mode": "entrevista",
+      "q": "Quando você usa média e quando usa mediana para resumir um dado?",
+      "ans": "Uso média quando a distribuição é aproximadamente simétrica e quero somar impacto, como receita total por cliente. Uso mediana quando há cauda longa ou outliers, como salário, tempo de resposta e ticket, para descrever o caso típico. Na dúvida, mostro as duas e o histograma, e acrescento percentis. Se média e mediana se afastam muito, é sinal de assimetria e isso merece uma pergunta.",
+      "pro": "Eu escolho entre média e mediana pela forma da distribuição e pela decisão que vai ser tomada."
+    },
+    {
+      "id": "d20261129-estat-06",
+      "cat": "estat",
+      "topic": "Probabilidade e Bayes",
+      "kind": "quiz",
+      "mode": "reuniao",
+      "ctx": {
+        "who": "Diretor de risco",
+        "say": "O alerta de fraude acerta 95% das fraudes. Então, se disparou, a chance de ser fraude é de 95%?"
+      },
+      "q": "Qual a melhor resposta a diretor de risco sobre \"O alerta de fraude acerta 95% das fraudes. Então, se disparou, a…\"?",
+      "opts": [
+        "Não: depende da taxa-base. Com fraude em 0,5% e 2% de falso alerta, em 1.000 transações são 4,75 fraudes pegas contra cerca de 20 alertas falsos, e só cerca de 19% dos alertas são fraude. Trago a precisão com a taxa real.",
+        "Sim, 95% é a confiança do alerta.",
+        "Não sei, estatística não responde isso.",
+        "É 5%, o complemento da sensibilidade."
+      ],
+      "why": "1.000 × 0,5% = 5 fraudes, 4,75 detectadas. 995 legítimas × 2% = 19,9 falsos alertas. Precisão = 4,75/(4,75+19,9) = 19%. Sensibilidade não é a probabilidade de fraude dado o alerta.",
+      "pro": "Acertar 95% das fraudes não significa que 95% dos alertas são fraude, porque a taxa-base pesa na conta."
+    },
+    {
+      "id": "d20261129-estat-07",
+      "cat": "estat",
+      "topic": "Probabilidade e Bayes",
+      "kind": "chain",
+      "mode": "entrevista",
+      "ctx": {
+        "who": "Gestor de crédito",
+        "say": "Nossa taxa de inadimplência é de 3%. O modelo sinaliza risco alto para 90% dos inadimplentes e 10% dos adimplentes."
+      },
+      "steps": [
+        {
+          "q": "Que erro de raciocínio esse tipo de número convida?",
+          "opts": [
+            "Ignorar a taxa-base e achar que quem foi sinalizado tem 90% de chance de inadimplir.",
+            "Achar que o modelo nunca erra.",
+            "Confundir média com mediana.",
+            "Achar que 3% é muito alto."
+          ],
+          "why": "A sensibilidade responde a P(sinal | inadimplente). A pergunta de negócio é P(inadimplente | sinal), que exige a taxa-base."
+        },
+        {
+          "q": "Qual a probabilidade de inadimplir dado que foi sinalizado?",
+          "opts": [
+            "Cerca de 22%.",
+            "Cerca de 90%.",
+            "Cerca de 10%.",
+            "Cerca de 3%."
+          ],
+          "why": "Sinalizados inadimplentes: 0,03 × 0,9 = 0,027. Sinalizados adimplentes: 0,97 × 0,1 = 0,097. Total 0,124. P = 0,027/0,124 = 21,8%."
+        },
+        {
+          "q": "Como melhorar a precisão do alerta?",
+          "opts": [
+            "Subir o limiar ou usar uma segunda etapa de revisão, aceitando perder alguma sensibilidade.",
+            "Reduzir a taxa-base de inadimplência.",
+            "Comunicar apenas a sensibilidade.",
+            "Trocar o nome da métrica."
+          ],
+          "why": "Precisão cresce quando os falsos positivos diminuem. Limiar mais alto ou segundo estágio custam sensibilidade, e o trade-off é de negócio."
+        }
+      ],
+      "pro": "Eu sempre converto sensibilidade em precisão usando a taxa-base antes de falar do alerta."
+    },
+    {
+      "id": "d20261129-estat-08",
+      "cat": "estat",
+      "topic": "Probabilidade e Bayes",
+      "kind": "quiz",
+      "mode": "codigo",
+      "q": "O que este código imprime (tema: probabilidade e bayes)?",
+      "code": "p_f, sens, fpr = 0.01, 0.9, 0.05\npos = p_f*sens + (1-p_f)*fpr\nprint(round(p_f*sens/pos, 3))",
+      "opts": [
+        "0.154: a chance de fraude dado o alerta é cerca de 15% (0,009 / 0,0585).",
+        "0.9: é a sensibilidade do modelo.",
+        "0.05: é a taxa de falso positivo.",
+        "0.0585: é a probabilidade de alerta."
+      ],
+      "why": "Numerador: 0,01 × 0,9 = 0,009. Alertas totais: 0,009 + 0,99 × 0,05 = 0,0585. Razão: 0,009/0,0585 = 0,154. O código aplica o teorema de Bayes.",
+      "pro": "Pelo teorema de Bayes, com 1% de fraude e 5% de falso alerta, só cerca de 15% dos alertas são fraude."
+    },
+    {
+      "id": "d20261129-estat-09",
+      "cat": "estat",
+      "topic": "Probabilidade e Bayes",
+      "kind": "quiz",
+      "mode": "bolso",
+      "q": "Em 1.000 pessoas, prevalência de 1%, sensibilidade de 90% e especificidade de 90%. Qual fração dos positivos é verdadeira?",
+      "opts": [
+        "Cerca de 8%: 9 verdadeiros em 108 positivos.",
+        "Cerca de 90%.",
+        "Cerca de 50%.",
+        "Cerca de 1%."
+      ],
+      "why": "Doentes: 10, e 90% detectados = 9. Saudáveis: 990, e 10% de falso positivo = 99. Positivos = 9 + 99 = 108. Verdadeiros = 9/108 = 8,3%. Montar em 1.000 pessoas ajuda a explicar.",
+      "pro": "Eu explico Bayes montando uma população de 1.000 pessoas e contando verdadeiros e falsos positivos."
+    },
+    {
+      "id": "d20261129-estat-10",
+      "cat": "estat",
+      "topic": "Probabilidade e Bayes",
+      "kind": "flip",
+      "mode": "entrevista",
+      "q": "Explique o teorema de Bayes para um diretor sem usar fórmula.",
+      "ans": "Bayes diz como atualizar uma crença com uma evidência nova. Parto do quanto algo é comum (taxa-base) e peso por quão bem o sinal distingue os casos. Exemplo: fraude é rara, então mesmo um alerta bom gera mais alertas falsos do que verdadeiros. Por isso olho precisão, não só sensibilidade. Na prática, eu monto uma tabela com 1.000 transações e conto.",
+      "pro": "Bayes é atualizar uma crença com evidência, e eu explico contando casos em uma população de mil."
+    },
+    {
+      "id": "d20261129-estat-11",
+      "cat": "estat",
+      "topic": "Amostragem e vieses",
+      "kind": "quiz",
+      "mode": "trabalho",
+      "ctx": {
+        "who": "PM",
+        "say": "A pesquisa de NPS teve 1.200 respostas e deu 72. Podemos dizer que o cliente está satisfeito?"
+      },
+      "q": "Qual a melhor resposta a pM sobre \"A pesquisa de NPS teve 1.200 respostas e deu 72. Podemos dizer que o…\"?",
+      "opts": [
+        "Com ressalva: respondem os muito satisfeitos ou muito irritados. Foram 1.200 de 15 mil enviados (8%), então há risco de viés de não resposta. Comparo o perfil de quem respondeu com a base e reponderando antes de cravar o 72.",
+        "Sim, 1.200 respostas é amostra grande.",
+        "Não, pesquisa nunca vale.",
+        "Podemos dizer, desde que o NPS seja maior que 50."
+      ],
+      "why": "Tamanho de amostra não corrige viés de seleção. Taxa de resposta baixa significa que quem respondeu pode diferir de quem não respondeu. Comparar perfis e reponderar reduz o risco.",
+      "pro": "Amostra grande não corrige viés, então eu comparo quem respondeu com a base antes de usar o número."
+    },
+    {
+      "id": "d20261129-estat-12",
+      "cat": "estat",
+      "topic": "Amostragem e vieses",
+      "kind": "chain",
+      "mode": "entrevista",
+      "ctx": {
+        "who": "Gestor de logística",
+        "say": "Quero estimar o tempo médio de entrega dos 2 milhões de pedidos do ano."
+      },
+      "steps": [
+        {
+          "q": "Como você escolhe a amostra?",
+          "opts": [
+            "Amostra aleatória, estratificada por região se as regiões diferem, para representar o todo.",
+            "Os pedidos da última semana.",
+            "Os pedidos que o time de suporte recebeu.",
+            "Os primeiros 1.000 da tabela."
+          ],
+          "why": "Só sorteio (ou estratificação com pesos) dá a todo pedido uma chance conhecida de entrar. Os demais critérios criam viés."
+        },
+        {
+          "q": "Um analista usou só a última semana de dezembro. Qual o problema?",
+          "opts": [
+            "Viés de seleção por sazonalidade: dezembro tem pico e prazos diferentes, e não representa o ano.",
+            "Amostra pequena demais.",
+            "Nenhum, é a mais recente.",
+            "Dezembro não tem dados."
+          ],
+          "why": "Período atípico não representa o ano. Amostra grande no período errado continua enviesada."
+        },
+        {
+          "q": "Com desvio padrão de 20 minutos e margem de erro de 2 minutos a 95%, quantos pedidos são necessários?",
+          "opts": [
+            "Cerca de 385 pedidos: n = (1,96 × 20 / 2)².",
+            "Cerca de 40 pedidos.",
+            "Cerca de 3.850 pedidos.",
+            "Cerca de 100.000 pedidos."
+          ],
+          "why": "1,96 × 20 / 2 = 19,6, e 19,6² = 384,2. Arredonda para 385. A margem de erro cai com a raiz de n, e não depende do tamanho da população grande."
+        }
+      ],
+      "pro": "Eu sorteio a amostra e calculo n pela margem de erro, em vez de pegar o que está à mão."
+    },
+    {
+      "id": "d20261129-estat-13",
+      "cat": "estat",
+      "topic": "Amostragem e vieses",
+      "kind": "quiz",
+      "mode": "codigo",
+      "q": "Qual o problema ao usar essa média como estimativa para toda a base?",
+      "code": "df = pd.read_csv('clientes.csv')  # ordenado por data de cadastro\namostra = df.head(1000)\nprint(amostra['gasto'].mean())",
+      "opts": [
+        "head() pega só os primeiros cadastrados (clientes mais antigos), uma amostra enviesada; deveria ser df.sample(1000, random_state=42).",
+        "Falta dropna() antes do cálculo.",
+        "1.000 é pouco; qualquer amostra é inválida.",
+        "mean() não funciona depois de head()."
+      ],
+      "why": "Arquivo ordenado por data: as primeiras linhas são os clientes mais antigos, que tendem a gastar diferente dos novos. sample() sorteia linhas com igual chance e a semente garante reprodução.",
+      "pro": "head() não é amostra, então eu uso sample() com semente fixa para estimar sobre a base."
+    },
+    {
+      "id": "d20261129-estat-14",
+      "cat": "estat",
+      "topic": "Amostragem e vieses",
+      "kind": "quiz",
+      "mode": "bolso",
+      "q": "Pesquisa com 1.000 pessoas, proporção perto de 50%. Qual a margem de erro aproximada a 95%?",
+      "chart": {
+        "type": "bar",
+        "title": "Margem de erro a 95% (p.p.)",
+        "labels": [
+          "n=100",
+          "n=400",
+          "n=1000",
+          "n=4000"
+        ],
+        "series": [
+          {
+            "name": "Margem",
+            "values": [
+              9.8,
+              4.9,
+              3.1,
+              1.5
+            ]
+          }
+        ]
+      },
+      "opts": [
+        "Cerca de 3 pontos percentuais (1/raiz de 1.000 ≈ 3,2).",
+        "Cerca de 1 ponto percentual.",
+        "Cerca de 10 pontos percentuais.",
+        "Cerca de 0,3 ponto percentual."
+      ],
+      "why": "Margem = 1,96 × raiz(0,5 × 0,5 / 1.000) = 1,96 × 0,0158 = 3,1 p.p. Regra rápida: 1/raiz(n). Para reduzir pela metade, é preciso 4 vezes mais gente.",
+      "pro": "Com 1.000 respostas a margem de erro é de cerca de 3 pontos, e para dividir por dois preciso de quatro vezes mais amostra."
+    },
+    {
+      "id": "d20261129-estat-15",
+      "cat": "estat",
+      "topic": "Amostragem e vieses",
+      "kind": "flip",
+      "mode": "entrevista",
+      "q": "Dê um exemplo de viés de sobrevivência em dados de empresa.",
+      "ans": "Ao analisar quais clientes têm maior valor médio olhando só quem ainda está ativo, ignoro quem cancelou, e o resultado parece melhor do que a realidade. Outro caso é avaliar uma campanha só com quem abriu o e-mail. Para corrigir, incluo quem saiu da base, trabalho com coortes desde a entrada e comparo com um grupo de controle. A pergunta é sempre: quem não aparece neste dado?",
+      "pro": "Antes de concluir algo, eu pergunto quem ficou de fora do dado, para não cair no viés de sobrevivência."
+    },
+    {
+      "id": "d20261129-estat-16",
+      "cat": "estat",
+      "topic": "Métricas de regressão e calibração",
+      "kind": "quiz",
+      "mode": "reuniao",
+      "ctx": {
+        "who": "Diretor de supply chain",
+        "say": "O modelo novo de demanda tem MAPE de 8%. Vale trocar o forecast atual por ele?"
+      },
+      "q": "Qual a melhor resposta a diretor de supply chain sobre \"O modelo novo de demanda tem MAPE de 8%. Vale trocar o forecast atual…\"?",
+      "opts": [
+        "Depende da comparação na mesma janela: se o atual tem 11%, o erro cai 3 pontos, ou 27% menos. Olho também o viés (se subestima) e o MAPE nos itens de baixo volume, onde o percentual explode. Trago o comparativo por categoria.",
+        "Sim, 8% é um ótimo MAPE.",
+        "Não, MAPE não serve para nada.",
+        "Vamos esperar um ano de dados."
+      ],
+      "why": "Métrica sem baseline não decide nada. 8% contra 11% é redução de 3/11 = 27% do erro. MAPE distorce em itens de baixo volume e não mostra viés, por isso se vê a quebra e o sinal do erro.",
+      "pro": "Eu avalio um modelo de previsão contra o forecast atual na mesma janela, olhando erro, viés e itens de baixo volume."
+    },
+    {
+      "id": "d20261129-estat-17",
+      "cat": "estat",
+      "topic": "Métricas de regressão e calibração",
+      "kind": "chain",
+      "mode": "entrevista",
+      "ctx": {
+        "who": "Gestor de dados",
+        "say": "Seu modelo de preço de imóveis tem RMSE de R$ 80 mil e MAE de R$ 50 mil."
+      },
+      "steps": [
+        {
+          "q": "O que a diferença entre RMSE e MAE sugere?",
+          "opts": [
+            "Que há erros grandes ocasionais, porque o RMSE penaliza mais os erros altos.",
+            "Que o modelo é perfeito.",
+            "Que as métricas estão em escalas diferentes.",
+            "Que o MAE está calculado errado."
+          ],
+          "why": "RMSE eleva o erro ao quadrado, então pesa mais os erros grandes. RMSE bem maior que MAE indica cauda de erros altos."
+        },
+        {
+          "q": "Qual otimizar se um erro grande custa muito mais que vários pequenos?",
+          "opts": [
+            "RMSE ou outra perda quadrática, que penaliza mais os erros grandes.",
+            "MAE, porque trata todo erro igual.",
+            "MAPE, sempre.",
+            "Nenhuma, só R²."
+          ],
+          "why": "A métrica deve refletir o custo do erro. Se o custo cresce com o tamanho do erro, a perda quadrática é coerente."
+        },
+        {
+          "q": "Em um modelo de probabilidade, como você verifica a calibração?",
+          "opts": [
+            "Verifico se, entre os casos com probabilidade prevista de 30%, cerca de 30% de fato ocorrem, com curva de calibração ou Brier score.",
+            "Olho só o AUC.",
+            "Verifico se a média das previsões é maior que 0,5.",
+            "Calculo o RMSE do rótulo."
+          ],
+          "why": "AUC mede ordenação, não se a probabilidade é confiável. Calibração compara probabilidade prevista com frequência observada."
+        }
+      ],
+      "pro": "Eu escolho a métrica de erro pelo custo do erro, e confiro calibração quando uso a probabilidade em decisão."
+    },
+    {
+      "id": "d20261129-estat-18",
+      "cat": "estat",
+      "topic": "Métricas de regressão e calibração",
+      "kind": "quiz",
+      "mode": "codigo",
+      "q": "O que este código imprime e o que isso ensina sobre MAPE?",
+      "code": "y = np.array([100, 200, 0])\np = np.array([110, 180, 5])\nprint(np.mean(np.abs(y - p) / y))",
+      "opts": [
+        "inf (com aviso de divisão por zero): MAPE explode quando o valor real é zero; nesse caso uso MAE ou WAPE.",
+        "0.067: a média de 0,1, 0,1 e 0.",
+        "0.1: o erro percentual médio é 10%.",
+        "nan: o numpy ignora a divisão por zero."
+      ],
+      "why": "Os erros relativos são 10/100 = 0,1, 20/200 = 0,1 e 5/0 = infinito. A média contém infinito, então o resultado é inf. MAPE não funciona com valores reais iguais a zero ou muito pequenos.",
+      "pro": "MAPE quebra com demanda zero, então em itens de baixo volume eu uso MAE ou WAPE."
+    },
+    {
+      "id": "d20261129-estat-19",
+      "cat": "estat",
+      "topic": "Métricas de regressão e calibração",
+      "kind": "quiz",
+      "mode": "bolso",
+      "q": "Um modelo de regressão tem R² de 0,5. O desvio dos resíduos é qual fração do desvio original da variável alvo?",
+      "opts": [
+        "Cerca de 71%: a variância residual é 50% da original, e a raiz de 0,5 é 0,71.",
+        "50%, igual ao R².",
+        "25%, o quadrado do R².",
+        "29%, o complemento de 71%."
+      ],
+      "why": "R² = 1 - var(resíduo)/var(y). Com R² = 0,5, a variância residual é 50% da original. O desvio é a raiz: √0,5 = 0,71. Um R² de 0,5 reduz o desvio em apenas 29%.",
+      "pro": "Um R² de 0,5 reduz o desvio do erro em apenas cerca de 29%, porque o desvio é a raiz da variância."
+    },
+    {
+      "id": "d20261129-estat-20",
+      "cat": "estat",
+      "topic": "Métricas de regressão e calibração",
+      "kind": "flip",
+      "mode": "entrevista",
+      "q": "Como você escolhe entre MAE, RMSE e MAPE em um projeto de previsão?",
+      "ans": "Parto do custo do erro para o negócio. MAE é fácil de explicar e trata todo erro igual. RMSE penaliza erros grandes, útil quando um erro alto custa muito. MAPE dá leitura em porcentagem, mas quebra com valores próximos de zero. Quando há itens de volumes diferentes, uso WAPE. Sempre comparo com um baseline simples e verifico o viés, não só o tamanho do erro.",
+      "pro": "Eu escolho a métrica de erro pelo custo do erro no negócio e sempre comparo com um baseline simples."
+    },
+    {
+      "id": "d20261129-modelo-01",
+      "cat": "modelo",
+      "topic": "Embeddings e busca vetorial",
+      "kind": "quiz",
+      "mode": "reuniao",
+      "ctx": {
+        "who": "Diretora de produto",
+        "say": "Quero busca por significado nos 200 mil produtos do catálogo. Isso exige uma IA cara?"
+      },
+      "q": "Qual a melhor resposta a diretora de produto sobre \"Quero busca por significado nos 200 mil produtos do catálogo. Isso…\"?",
+      "opts": [
+        "Não necessariamente: embeddings de um modelo pequeno (384 dimensões) para 200 mil itens ocupam cerca de 300 MB, cabem em memória com índice aproximado e custam centavos para gerar. Faço um piloto de 2 semanas medindo recall@10 contra a busca atual.",
+        "Sim, precisa de um LLM grande e GPUs dedicadas.",
+        "Não, a busca atual por palavra-chave já resolve.",
+        "Depende, vou estudar o assunto."
+      ],
+      "why": "200.000 × 384 × 4 bytes = 307 MB. Isso cabe em memória. O piloto com métrica (recall@10) compara com a busca atual antes de investir, e é essa comparação que justifica o gasto.",
+      "pro": "Busca vetorial para 200 mil itens cabe em memória e custa pouco, então eu proponho um piloto medido por recall@10."
+    },
+    {
+      "id": "d20261129-modelo-02",
+      "cat": "modelo",
+      "topic": "Embeddings e busca vetorial",
+      "kind": "chain",
+      "mode": "entrevista",
+      "ctx": {
+        "who": "Gestor de IA",
+        "say": "Vamos colocar busca semântica no portal de manuais técnicos da indústria. Como você desenha?"
+      },
+      "steps": [
+        {
+          "q": "Qual a diferença entre busca por palavra-chave e busca vetorial?",
+          "opts": [
+            "A por palavra-chave casa termos exatos; a vetorial compara significado, achando \"bomba falhando\" para \"falha de bomba\".",
+            "Não há diferença prática.",
+            "A vetorial só funciona em inglês.",
+            "A por palavra-chave é sempre mais lenta."
+          ],
+          "why": "Palavra-chave exige o mesmo termo. Embeddings aproximam textos de significado parecido, mesmo com palavras diferentes."
+        },
+        {
+          "q": "Que medida de similaridade você usa entre vetores?",
+          "opts": [
+            "Similaridade do cosseno, ou produto interno com vetores normalizados.",
+            "Diferença entre a soma dos números.",
+            "Distância de Hamming entre as palavras.",
+            "Contagem de palavras em comum."
+          ],
+          "why": "O cosseno mede o ângulo e ignora o tamanho do vetor, o que combina com embeddings de texto."
+        },
+        {
+          "q": "Como avalia se a busca ficou melhor?",
+          "opts": [
+            "Com consultas rotuladas e métricas como recall@k e MRR, comparando com uma linha de base BM25 e testando o híbrido.",
+            "Perguntando se o time gostou.",
+            "Contando os documentos indexados.",
+            "Pela velocidade de resposta apenas."
+          ],
+          "why": "Sem conjunto de avaliação não há como saber se melhorou. Recall@k e MRR medem se o item certo aparece, e BM25 é a linha de base."
+        }
+      ],
+      "pro": "Eu avalio busca vetorial com consultas rotuladas e recall@k, sempre comparando com BM25."
+    },
+    {
+      "id": "d20261129-modelo-03",
+      "cat": "modelo",
+      "topic": "Embeddings e busca vetorial",
+      "kind": "quiz",
+      "mode": "codigo",
+      "q": "O que este código imprime (tema: embeddings e busca vetorial)?",
+      "code": "a = np.array([1, 0]); b = np.array([2, 0]); c = np.array([0, 1])\ncos = lambda u, v: u @ v / (np.linalg.norm(u) * np.linalg.norm(v))\nprint(cos(a, b), cos(a, c), np.linalg.norm(a - b))",
+      "opts": [
+        "1.0 0.0 1.0: o cosseno ignora o tamanho, então a e b são idênticos, mas a distância euclidiana vê diferença.",
+        "0.5 0.0 1.0: o cosseno cai pela metade quando o tamanho dobra.",
+        "1.0 1.0 0.0: a e c são iguais por serem unitários.",
+        "2.0 0.0 1.0: o produto interno puro."
+      ],
+      "why": "a e b apontam na mesma direção: cosseno 1. a e c são perpendiculares: cosseno 0. A diferença a - b é (-1, 0), com norma 1. Por isso normalizo vetores antes de comparar tamanho.",
+      "pro": "Cosseno compara direção e distância euclidiana compara posição, então eu escolho a medida conforme o embedding."
+    },
+    {
+      "id": "d20261129-modelo-04",
+      "cat": "modelo",
+      "topic": "Embeddings e busca vetorial",
+      "kind": "quiz",
+      "mode": "bolso",
+      "q": "Quanto ocupam 1 milhão de embeddings de 768 dimensões em float32?",
+      "chart": {
+        "type": "bar",
+        "title": "GB para 1 milhão de vetores (float32)",
+        "labels": [
+          "384",
+          "768",
+          "1536",
+          "3072"
+        ],
+        "series": [
+          {
+            "name": "GB",
+            "values": [
+              1.5,
+              3.1,
+              6.1,
+              12.3
+            ]
+          }
+        ]
+      },
+      "opts": [
+        "Cerca de 3 GB: 1.000.000 × 768 × 4 bytes.",
+        "Cerca de 3 MB.",
+        "Cerca de 30 GB.",
+        "Cerca de 768 MB."
+      ],
+      "why": "Cada número float32 ocupa 4 bytes. 768 × 4 = 3.072 bytes por vetor. Para 1 milhão: 3,07 bilhões de bytes, ou cerca de 3 GB. Dimensão dobra, memória dobra.",
+      "pro": "Um milhão de vetores de 768 dimensões ocupa uns 3 GB, e a memória cresce linear com a dimensão."
+    },
+    {
+      "id": "d20261129-modelo-05",
+      "cat": "modelo",
+      "topic": "Embeddings e busca vetorial",
+      "kind": "flip",
+      "mode": "entrevista",
+      "q": "Em que casos a busca vetorial falha e como você mitiga?",
+      "ans": "Ela é fraca com códigos, siglas, nomes exatos e números, como o código de uma peça, onde a busca por palavra-chave é melhor. Também falha com termos de domínio que o modelo não viu. Mitigo com busca híbrida (BM25 mais vetores), reranker nos 20 primeiros resultados e embeddings ajustados ao domínio. Valido sempre com um conjunto de consultas reais do usuário.",
+      "pro": "Para códigos e nomes exatos eu combino busca vetorial com palavra-chave, porque só embeddings erram nesses casos."
+    },
+    {
+      "id": "d20261129-modelo-06",
+      "cat": "modelo",
+      "topic": "Árvores, random forest e boosting",
+      "kind": "quiz",
+      "mode": "trabalho",
+      "ctx": {
+        "who": "Engenheira de dados",
+        "say": "O gradient boosting deu AUC de 0,97 no treino e 0,79 na validação. Posso subir para produção?"
+      },
+      "q": "Qual a melhor resposta a engenheira de dados sobre \"O gradient boosting deu AUC de 0,97 no treino e 0,79 na validação…\"?",
+      "opts": [
+        "Não ainda: o gap de 18 pontos indica overfitting. Reduzo max_depth, aumento min_child_weight, baixo o learning rate e uso early stopping na validação. Só subo se a validação melhorar e o teste temporal confirmar.",
+        "Sobe, 0,79 já é um bom AUC.",
+        "Aumenta o número de árvores para melhorar a validação.",
+        "Usa o AUC de treino como métrica oficial."
+      ],
+      "why": "Gap grande entre treino e validação é sinal de memorização. Árvores mais rasas, regularização e parada antecipada reduzem variância. A decisão se baseia em validação e teste, nunca em treino.",
+      "pro": "Um gap grande entre treino e validação é overfitting, então eu regularizo e só publico com teste temporal."
+    },
+    {
+      "id": "d20261129-modelo-07",
+      "cat": "modelo",
+      "topic": "Árvores, random forest e boosting",
+      "kind": "chain",
+      "mode": "entrevista",
+      "ctx": {
+        "who": "Gestor técnico",
+        "say": "Para um modelo de risco com dados tabulares, você escolheria random forest ou boosting?"
+      },
+      "steps": [
+        {
+          "q": "Qual a diferença de funcionamento?",
+          "opts": [
+            "Random forest treina árvores independentes e faz a média, o que reduz variância; boosting treina em sequência corrigindo erros, o que reduz viés.",
+            "Os dois fazem exatamente a mesma coisa.",
+            "Random forest usa só uma árvore.",
+            "Boosting não usa árvores."
+          ],
+          "why": "Bagging (floresta) combina modelos independentes para estabilizar. Boosting aprende com os erros anteriores e costuma ganhar em dados tabulares se bem regularizado."
+        },
+        {
+          "q": "Quais hiperparâmetros mais controlam overfitting no boosting?",
+          "opts": [
+            "Learning rate baixo, árvores rasas, subsample, regularização e early stopping.",
+            "Apenas o número de colunas.",
+            "A semente aleatória.",
+            "O nome do otimizador."
+          ],
+          "why": "Taxa de aprendizado baixa com poucas camadas por árvore e parada antecipada limitam a memorização."
+        },
+        {
+          "q": "Preciso normalizar as variáveis antes de usar árvores?",
+          "opts": [
+            "Não, árvores são invariantes a transformações monótonas, mas a codificação de categóricas e os nulos exigem atenção.",
+            "Sempre, com z-score.",
+            "Sim, com min-max.",
+            "Só se houver mais de 10 colunas."
+          ],
+          "why": "Árvores só comparam valores a limiares, então a escala não importa. O trabalho está em categóricas e nulos."
+        }
+      ],
+      "pro": "Em dado tabular eu começo com boosting regularizado e uso random forest como linha de base estável."
+    },
+    {
+      "id": "d20261129-modelo-08",
+      "cat": "modelo",
+      "topic": "Árvores, random forest e boosting",
+      "kind": "quiz",
+      "mode": "codigo",
+      "q": "O que o 1.0 no treino indica e qual o diagnóstico correto?",
+      "code": "rf = RandomForestClassifier(n_estimators=200, random_state=0)\nrf.fit(X_train, y_train)\nprint(rf.score(X_train, y_train), rf.score(X_test, y_test))\n# saída: 1.0 0.81",
+      "opts": [
+        "As árvores crescem até memorizar o treino; só o score de teste (0.81) estima o desempenho em produção.",
+        "O modelo é perfeito e pode ir para produção.",
+        "Há um bug no método score().",
+        "Mais árvores corrigem a diferença."
+      ],
+      "why": "Floresta com árvores profundas ajusta o treino quase por completo, então 1.0 no treino é esperado e não informa nada. A métrica que importa é a de dados não vistos: 0.81. Controlar profundidade e folhas mínimas reduz a diferença.",
+      "pro": "Score perfeito no treino em floresta é esperado, então eu só reporto a métrica de teste."
+    },
+    {
+      "id": "d20261129-modelo-09",
+      "cat": "modelo",
+      "topic": "Árvores, random forest e boosting",
+      "kind": "quiz",
+      "mode": "bolso",
+      "q": "Um boosting usa learning_rate 0,1 e 300 árvores. Ao reduzir a taxa para 0,05, quantas árvores você começa tentando para manter o ajuste?",
+      "opts": [
+        "Cerca de 600: metade da taxa pede aproximadamente o dobro de árvores.",
+        "Cerca de 150.",
+        "Cerca de 300, o número de árvores não depende da taxa.",
+        "Cerca de 3.000."
+      ],
+      "why": "Cada árvore contribui com uma fração da taxa. Se cada passo vale metade, preciso aproximadamente do dobro de passos: 300 × 2 = 600. É um ponto de partida; o early stopping ajusta o número final.",
+      "pro": "No boosting, metade da taxa de aprendizado pede cerca do dobro de árvores, e o early stopping acerta o número final."
+    },
+    {
+      "id": "d20261129-modelo-10",
+      "cat": "modelo",
+      "topic": "Árvores, random forest e boosting",
+      "kind": "flip",
+      "mode": "entrevista",
+      "q": "Por que árvores capturam interações e não linearidade, mas extrapolam mal?",
+      "ans": "Cada divisão cria regiões do espaço, então combinações de variáveis e curvas viram degraus sem eu especificar nada. Mas a previsão de uma folha é a média do que viu no treino, então fora da faixa vista ela fica constante. Por exemplo, um modelo de preço treinado até R$ 500 mil nunca prevê R$ 800 mil. Para extrapolar, uso modelo linear ou híbrido, ou modelo o resíduo.",
+      "pro": "Árvores preveem a média das folhas, então não extrapolam para fora da faixa que viram no treino."
+    },
+    {
+      "id": "d20261129-modelo-11",
+      "cat": "modelo",
+      "topic": "Clustering e PCA",
+      "kind": "quiz",
+      "mode": "reuniao",
+      "ctx": {
+        "who": "Diretor de marketing",
+        "say": "Quero que o modelo descubra os grupos reais de clientes. Quantos são?"
+      },
+      "q": "Qual a melhor resposta a diretor de marketing sobre \"Quero que o modelo descubra os grupos reais de clientes. Quantos…\"?",
+      "opts": [
+        "Não existe número real: depende do uso. Testo k de 3 a 8 com silhouette e estabilidade entre amostras, e escolho o que o marketing consegue acionar. Em 2 semanas entrego 4 segmentos com tamanho, perfil e uma ação para cada.",
+        "São 4, que é o resultado padrão do algoritmo.",
+        "O algoritmo descobre o número certo sozinho.",
+        "Não dá para saber sem rótulos."
+      ],
+      "why": "Clustering não tem resposta correta única: o k depende de estabilidade, separação e utilidade. Silhouette e reamostragem ajudam, mas a decisão final é de negócio: segmentos que o time consiga tratar de forma diferente.",
+      "pro": "Em clustering eu escolho o número de grupos por estabilidade e por utilidade para o negócio, não pelo padrão do algoritmo."
+    },
+    {
+      "id": "d20261129-modelo-12",
+      "cat": "modelo",
+      "topic": "Clustering e PCA",
+      "kind": "chain",
+      "mode": "entrevista",
+      "ctx": {
+        "who": "Gestor de dados",
+        "say": "Preciso segmentar 300 mil clientes por comportamento de compra."
+      },
+      "steps": [
+        {
+          "q": "K-means precisa de algum pré-processamento?",
+          "opts": [
+            "Sim: padronizar as variáveis, porque a distância é dominada pelas de maior escala.",
+            "Não, funciona com qualquer escala.",
+            "Só remover a coluna de ID.",
+            "Só converter tudo para texto."
+          ],
+          "why": "K-means usa distância euclidiana. Sem padronizar, uma variável em milhares de reais domina uma em unidades."
+        },
+        {
+          "q": "Como você escolhe o número de clusters?",
+          "opts": [
+            "Cotovelo e silhouette, estabilidade entre reamostragens e interpretabilidade para o negócio.",
+            "Sempre 3.",
+            "O que der o menor erro, que é k igual ao número de clientes.",
+            "O número de colunas."
+          ],
+          "why": "O erro interno sempre cai com k maior, então precisa de critério adicional: silhouette, estabilidade e utilidade."
+        },
+        {
+          "q": "Quando o PCA antes do clustering ajuda?",
+          "opts": [
+            "Quando há muitas variáveis correlacionadas: reduz ruído e acelera, retendo cerca de 90% da variância, ao custo de interpretabilidade.",
+            "Sempre melhora o resultado.",
+            "Só se houver rótulos.",
+            "Nunca ajuda."
+          ],
+          "why": "PCA concentra a informação em poucas componentes. Reduz ruído e custo, mas as componentes são combinações difíceis de explicar."
+        }
+      ],
+      "pro": "Em clustering eu padronizo as variáveis, escolho k por estabilidade e traduzo cada grupo em uma ação."
+    },
+    {
+      "id": "d20261129-modelo-13",
+      "cat": "modelo",
+      "topic": "Clustering e PCA",
+      "kind": "quiz",
+      "mode": "codigo",
+      "q": "Qual o principal problema deste clustering?",
+      "code": "X = df[['renda', 'idade']]  # renda em R$, idade em anos\nkm = KMeans(n_clusters=3, n_init=10).fit(X)\ndf['grupo'] = km.labels_",
+      "opts": [
+        "Sem padronizar, a renda (milhares de reais) domina a distância e os grupos viram faixas de renda; falta um StandardScaler antes.",
+        "n_init=10 é excessivo e deveria ser 1.",
+        "KMeans não aceita DataFrame.",
+        "Três clusters sempre dão um resultado ruim."
+      ],
+      "why": "K-means mede distância euclidiana. A renda varia em dezenas de milhares e a idade em dezenas; a diferença de renda domina quase toda a distância, e a idade pesa quase zero. Padronizar coloca as duas na mesma escala.",
+      "pro": "K-means sem padronização agrupa só pela variável de maior escala, então eu uso StandardScaler antes."
+    },
+    {
+      "id": "d20261129-modelo-14",
+      "cat": "modelo",
+      "topic": "Clustering e PCA",
+      "kind": "quiz",
+      "mode": "bolso",
+      "q": "Os 3 primeiros componentes do PCA explicam 55%, 25% e 12% da variância. Quantos componentes são necessários para reter pelo menos 90%?",
+      "chart": {
+        "type": "line",
+        "title": "Variância acumulada (%)",
+        "labels": [
+          "PC1",
+          "PC2",
+          "PC3"
+        ],
+        "series": [
+          {
+            "name": "Acumulada",
+            "values": [
+              55,
+              80,
+              92
+            ]
+          }
+        ]
+      },
+      "opts": [
+        "3 componentes: 55 + 25 + 12 = 92%.",
+        "2 componentes: 55 + 25 = 80%.",
+        "1 componente, o mais importante.",
+        "Todos os componentes, para não perder nada."
+      ],
+      "why": "A variância acumulada é a soma: 55% com 1 componente, 80% com 2 e 92% com 3. Só com 3 passa de 90%. Reter 90% costuma ser um bom ponto de equilíbrio entre simplicidade e informação.",
+      "pro": "Eu escolho o número de componentes pela variância acumulada, em geral uns 90%."
+    },
+    {
+      "id": "d20261129-modelo-15",
+      "cat": "modelo",
+      "topic": "Clustering e PCA",
+      "kind": "flip",
+      "mode": "entrevista",
+      "q": "Como você valida um clustering se não existem rótulos?",
+      "ans": "Uso três frentes. Interna: silhouette e separação entre grupos. Estabilidade: repito com subamostras e sementes diferentes e vejo se os grupos se mantêm. Utilidade: verifico se os segmentos diferem em métricas de negócio que não entraram no modelo, como retenção e ticket, e se o time consegue agir de forma diferente em cada um. Se não muda a ação, o segmento não vale.",
+      "pro": "Eu valido clustering por estabilidade e por diferença nas métricas de negócio, não só por silhouette."
+    },
+    {
+      "id": "d20261129-modelo-16",
+      "cat": "modelo",
+      "topic": "Séries temporais",
+      "kind": "quiz",
+      "mode": "reuniao",
+      "ctx": {
+        "who": "Diretora de supply chain",
+        "say": "O forecast com ML acertou 92% no teste, mas errou muito em novembro. O que aconteceu?"
+      },
+      "q": "Qual a melhor resposta a diretora de supply chain sobre \"O forecast com ML acertou 92% no teste, mas errou muito em novembro…\"?",
+      "opts": [
+        "Provável vazamento do futuro: se o teste foi sorteado aleatoriamente, o modelo viu dias vizinhos, e faltou uma feature de Black Friday. Refaço com validação temporal (treino até outubro, teste em novembro) e calendário promocional, e te passo o erro realista até quinta.",
+        "Novembro é atípico, foi azar.",
+        "Precisamos de um modelo mais complexo.",
+        "Os 92% estão certos, o problema é a operação."
+      ],
+      "why": "Em séries, sorteio aleatório mistura passado e futuro e infla a métrica. A validação precisa respeitar a ordem do tempo, e eventos conhecidos como promoções precisam virar variáveis.",
+      "pro": "Em séries temporais eu valido respeitando a ordem do tempo, senão a métrica sai inflada."
+    },
+    {
+      "id": "d20261129-modelo-17",
+      "cat": "modelo",
+      "topic": "Séries temporais",
+      "kind": "chain",
+      "mode": "entrevista",
+      "ctx": {
+        "who": "Gestor de previsão",
+        "say": "Vamos prever a demanda diária de 2 mil SKUs. Como você conduz?"
+      },
+      "steps": [
+        {
+          "q": "Como você valida o modelo?",
+          "opts": [
+            "Com divisão temporal ou walk-forward, treinando no passado e testando no futuro, nunca embaralhando.",
+            "Com validação cruzada aleatória de 5 partes.",
+            "Usando o treino como teste.",
+            "Sorteando os dias do ano."
+          ],
+          "why": "Embaralhar mistura futuro no treino. Walk-forward imita o uso real: prever o que ainda não aconteceu."
+        },
+        {
+          "q": "Qual a linha de base?",
+          "opts": [
+            "Um naïf sazonal, como repetir o valor do mesmo dia da semana anterior; o modelo precisa ganhar dele.",
+            "Prever zero.",
+            "Não precisa de baseline.",
+            "Usar a média do último ano."
+          ],
+          "why": "Baseline simples calibra o ganho. Muitos modelos sofisticados não superam o naïf sazonal em séries estáveis."
+        },
+        {
+          "q": "Que features você cria?",
+          "opts": [
+            "Defasagens, médias móveis calculadas só com o passado, calendário, feriados e promoções.",
+            "A venda do próprio dia.",
+            "Média móvel centrada, que usa dias futuros.",
+            "O total do mês, inclusive o que ainda não ocorreu."
+          ],
+          "why": "Toda feature precisa estar disponível no momento da previsão. Médias centradas ou totais do mês incluem informação futura."
+        }
+      ],
+      "pro": "Em previsão de demanda eu valido por walk-forward e comparo com um naïf sazonal antes de celebrar."
+    },
+    {
+      "id": "d20261129-modelo-18",
+      "cat": "modelo",
+      "topic": "Séries temporais",
+      "kind": "quiz",
+      "mode": "codigo",
+      "q": "Qual o problema mais grave desta feature, usada para prever a venda do dia?",
+      "code": "df = df.sort_values('data')\ndf['media_7d'] = df['vendas'].rolling(7).mean()\n# alvo: vendas do mesmo dia\nX, y = df[['media_7d']], df['vendas']",
+      "opts": [
+        "A média de 7 dias inclui o próprio dia a prever (vazamento do alvo); precisa de shift(1) antes do rolling.",
+        "rolling(7) gera NaN nos 6 primeiros dias, e isso invalida a coluna.",
+        "mean() não funciona em séries.",
+        "Faltou ordenar por vendas."
+      ],
+      "why": "rolling(7) no dia t usa os valores de t-6 a t, inclusive o do dia t. A feature já contém o alvo e o modelo parece ótimo no teste e falha em produção. Com shift(1), a janela termina em t-1.",
+      "pro": "Toda média móvel como feature precisa de shift para não incluir o dia que estou prevendo."
+    },
+    {
+      "id": "d20261129-modelo-19",
+      "cat": "modelo",
+      "topic": "Séries temporais",
+      "kind": "quiz",
+      "mode": "bolso",
+      "q": "O MAE do naïf sazonal é 50 e o do seu modelo é 40. Qual a razão modelo/naïf (a ideia do MASE) e como ler?",
+      "opts": [
+        "0,8: o erro é 20% menor que o do naïf; abaixo de 1 o modelo vence a linha de base.",
+        "1,25: o modelo é pior que o naïf.",
+        "0,2: o erro é 20% do naïf.",
+        "10: a diferença absoluta entre os erros."
+      ],
+      "why": "40/50 = 0,8. Razão menor que 1 indica que o modelo supera o naïf, aqui reduzindo o erro em 20%. Razão acima de 1 significa que o modelo complexo perde para a regra simples.",
+      "pro": "Eu comparo o erro do modelo com o do naïf sazonal, e se a razão não fica abaixo de 1 o modelo não se paga."
+    },
+    {
+      "id": "d20261129-modelo-20",
+      "cat": "modelo",
+      "topic": "Séries temporais",
+      "kind": "flip",
+      "mode": "entrevista",
+      "q": "O que é estacionariedade e por que importa em séries temporais?",
+      "ans": "Uma série é estacionária quando média, variância e autocorrelação não mudam com o tempo. Importa porque modelos clássicos como ARIMA assumem isso, e porque tendência e sazonalidade podem criar correlações enganosas. Para obter estacionariedade, aplico diferenciação, transformação logarítmica ou removo a sazonalidade. Com modelos de ML em lags, o foco é ter features estáveis e validar no tempo.",
+      "pro": "Eu removo tendência e sazonalidade antes de modelar, para a série ter comportamento estável."
+    },
+    {
+      "id": "d20261129-negocio-01",
+      "cat": "negocio",
+      "topic": "Inglês técnico e status report",
+      "kind": "quiz",
+      "mode": "trabalho",
+      "ctx": {
+        "who": "Engenheiro do cliente",
+        "say": "Can you give me a quick status on the soft sensor? Are we on track for Friday?"
+      },
+      "q": "Qual a melhor resposta em inglês?",
+      "opts": [
+        "On track for the Friday demo: validation on 3 of 4 reactors is done (MAE 0.8 °C). Risk: reactor 4 has gaps in the historian data. I will confirm the fix by Wednesday. Nothing needed from you yet.",
+        "Yes, all good.",
+        "We are facing some challenges and I will investigate them.",
+        "I think it is not possible to finish on Friday."
+      ],
+      "why": "Status útil traz estado (no prazo), evidência numérica, risco, data de nova atualização e o que se espera do cliente. \"All good\" não dá base para decisão, e \"challenges\" sem detalhe gera ansiedade.",
+      "pro": "Em status para cliente eu dou estado, número, risco, próxima data e o que preciso dele, em inglês direto."
+    },
+    {
+      "id": "d20261129-negocio-02",
+      "cat": "negocio",
+      "topic": "Inglês técnico e status report",
+      "kind": "chain",
+      "mode": "entrevista",
+      "ctx": {
+        "who": "Gerente do projeto",
+        "say": "Preciso que você escreva o status semanal em inglês para o cliente industrial."
+      },
+      "steps": [
+        {
+          "q": "Qual estrutura você usa?",
+          "opts": [
+            "Done, Next, Risks and blockers e Needs (decisions), com números e datas.",
+            "Um parágrafo longo contando a semana.",
+            "Só uma lista de tarefas.",
+            "Uma frase dizendo que está tudo bem."
+          ],
+          "why": "Estrutura fixa permite ao cliente achar o que importa em 30 segundos e mostra o que precisa dele."
+        },
+        {
+          "q": "Qual frase de resultado é a melhor?",
+          "opts": [
+            "We reduced false alarms from 40 to 12 per week; next, we will validate on the second plant.",
+            "We worked on the alarms.",
+            "Alarms improved, I think, maybe.",
+            "The alarms were tried by us."
+          ],
+          "why": "Um resultado com número e próximo passo é verificável. \"Worked on\" descreve esforço, não resultado, e \"I think maybe\" tira credibilidade."
+        },
+        {
+          "q": "Como você comunica um atraso?",
+          "opts": [
+            "Based on the data gap, I propose moving the delivery to Tuesday, which keeps the validation quality. Does that work for you?",
+            "Sorry, we are late.",
+            "It will be ready soon.",
+            "Data problems, not our fault."
+          ],
+          "why": "Atraso bem comunicado traz a causa, a nova data, o que se preserva e um pedido de confirmação, sem culpar ninguém."
+        }
+      ],
+      "pro": "Em inglês técnico eu escrevo resultado com número, risco com data e peço a decisão que preciso."
+    },
+    {
+      "id": "d20261129-negocio-03",
+      "cat": "negocio",
+      "topic": "Inglês técnico e status report",
+      "kind": "quiz",
+      "mode": "codigo",
+      "q": "O que está errado nesta linha de relatório para o cliente?",
+      "code": "acc = 0.91\nprint(f\"Model accuracy: {acc:.2f}%\")",
+      "opts": [
+        "Imprime \"Model accuracy: 0.91%\": a fração foi formatada como se já fosse porcentagem; deveria ser f\"{acc:.1%}\", que dá 91.0%.",
+        "A palavra accuracy está escrita errada.",
+        "f-strings não aceitam formatação :.2f.",
+        "Em inglês o decimal deve usar vírgula."
+      ],
+      "why": "A fração 0.91 formatada com :.2f e seguida de % aparece como 0.91%, e o leitor entende menos de 1%. O formato .1% multiplica por 100 e acrescenta o símbolo. Em inglês, o decimal usa ponto.",
+      "pro": "Antes de enviar um relatório em inglês, eu confiro se unidade e formato do número estão certos, porque 0.91% não é 91%."
+    },
+    {
+      "id": "d20261129-negocio-04",
+      "cat": "negocio",
+      "topic": "Inglês técnico e status report",
+      "kind": "quiz",
+      "mode": "bolso",
+      "q": "Como escrever em um relatório para um cliente americano o valor brasileiro 1.234,56?",
+      "opts": [
+        "1,234.56: vírgula para milhares e ponto para decimais.",
+        "1.234,56, o mesmo formato do Brasil.",
+        "1 234,56, com espaço.",
+        "1,234,56."
+      ],
+      "why": "Em inglês americano, a vírgula separa milhares e o ponto separa decimais, o inverso do Brasil. Trocar errado muda o valor em mil vezes. Além disso, bilhão (10^9) é billion e trilhão é trillion.",
+      "pro": "Em relatório para o exterior eu inverto vírgula e ponto, porque 1.234 em inglês é pouco mais de um."
+    },
+    {
+      "id": "d20261129-negocio-05",
+      "cat": "negocio",
+      "topic": "Inglês técnico e status report",
+      "kind": "flip",
+      "mode": "entrevista",
+      "q": "Como você comunicaria em inglês, a um cliente, que o resultado ficou pior que o esperado?",
+      "ans": "Sou direto e dou contexto: o que esperávamos, o que medimos e a causa provável. Exemplo: \"The model reached an MAE of 1.4 °C, above our 1.0 target. The main cause is missing data on two sensors. We propose recalibrating them and re-running by Thursday.\" Sigo com plano, prazo e o que preciso do cliente. Não escondo o número nem uso rodeios.",
+      "pro": "Quando o resultado é pior que o esperado, eu digo o número, a causa e o plano, sem rodeios."
+    },
+    {
+      "id": "d20261129-negocio-06",
+      "cat": "negocio",
+      "topic": "Comunicação com executivos",
+      "kind": "quiz",
+      "mode": "reuniao",
+      "ctx": {
+        "who": "CEO",
+        "say": "Em uma frase: o projeto de previsão de demanda vale a pena?"
+      },
+      "q": "Qual a melhor resposta a cEO sobre \"Em uma frase: o projeto de previsão de demanda vale a…\"?",
+      "opts": [
+        "Sim: no piloto em 3 lojas o erro caiu de 18% para 11%, e a ruptura de R$ 3 mi por ano deve cair cerca de 30%, ou R$ 0,9 mi, contra um custo de R$ 400 mil, com retorno em cerca de 5 meses. Preciso da sua decisão até sexta para escalar para 20 lojas.",
+        "Acho que sim, os resultados foram promissores.",
+        "O erro caiu de 18% para 11% com um modelo de gradient boosting.",
+        "Depende de vários fatores que posso detalhar."
+      ],
+      "why": "Executivo quer resposta, número, prazo e decisão. R$ 3 mi × 30% = R$ 0,9 mi por ano; R$ 400 mil / R$ 900 mil × 12 = 5,3 meses. Jargão de modelo e \"depende\" empurram o trabalho para ele.",
+      "pro": "Com executivos eu começo pela resposta, com valor em reais, prazo de retorno e a decisão que preciso."
+    },
+    {
+      "id": "d20261129-negocio-07",
+      "cat": "negocio",
+      "topic": "Comunicação com executivos",
+      "kind": "chain",
+      "mode": "entrevista",
+      "ctx": {
+        "who": "VP de operações",
+        "say": "Você tem 10 minutos com a diretoria amanhã para pedir verba para um projeto de dados. Como você estrutura?"
+      },
+      "steps": [
+        {
+          "q": "Qual a estrutura da apresentação?",
+          "opts": [
+            "Resposta e pedido primeiro, depois três evidências e os riscos, com os detalhes técnicos no apêndice.",
+            "A metodologia primeiro, depois os resultados.",
+            "Um tour por todas as etapas do projeto.",
+            "Começar pelo histórico do time."
+          ],
+          "why": "Diretoria decide sobre dinheiro e risco. Começar pelo pedido e pelas evidências usa o tempo no que importa."
+        },
+        {
+          "q": "Um diretor pergunta: \"Isso é estatisticamente significativo?\"",
+          "opts": [
+            "Sim: a diferença é de 3 pontos, com intervalo de 1 a 5, então o ganho é real; a faixa de impacto vai de R$ 300 mil a R$ 1,5 mi. Detalho o método depois, se quiser.",
+            "O p-valor foi 0,03, então rejeitamos a hipótese nula.",
+            "Mais ou menos, é difícil dizer.",
+            "Isso é muito técnico para explicar agora."
+          ],
+          "why": "Responda sim ou não, traga o intervalo em termos de negócio e ofereça o detalhe depois. O p-valor sozinho não ajuda a decidir."
+        },
+        {
+          "q": "Você não sabe a resposta de uma pergunta. O que faz?",
+          "opts": [
+            "Digo que não tenho o número agora e comprometo um prazo: trago por e-mail até amanhã às 17h, com a premissa explícita.",
+            "Dou uma estimativa de cabeça.",
+            "Mudo de assunto.",
+            "Falo que a pergunta não é relevante."
+          ],
+          "why": "Admitir com prazo preserva a credibilidade. Chute perde confiança se estiver errado."
+        }
+      ],
+      "pro": "Com a diretoria eu começo pelo pedido, mostro o impacto em reais e, se não sei algo, comprometo um prazo."
+    },
+    {
+      "id": "d20261129-negocio-08",
+      "cat": "negocio",
+      "topic": "Comunicação com executivos",
+      "kind": "quiz",
+      "mode": "codigo",
+      "q": "A diretora pediu a margem por região para o slide. Qual o problema deste cálculo?",
+      "code": "resumo = df.groupby('regiao')['margem_pct'].mean()\nprint(resumo.round(1))",
+      "opts": [
+        "A média simples dos percentuais dá peso igual a cada pedido; a margem da região é a soma da margem dividida pela soma da receita.",
+        "round(1) arredonda errado.",
+        "Falta um sort_values no final.",
+        "groupby não aceita colunas de texto."
+      ],
+      "why": "Um pedido de R$ 10 com 50% de margem pesa igual a um de R$ 10 mil com 10%. A margem da região é soma(margem R$)/soma(receita R$), uma razão de somas. Número errado em slide executivo custa credibilidade.",
+      "pro": "Margem por região é soma da margem sobre soma da receita, não a média dos percentuais por pedido."
+    },
+    {
+      "id": "d20261129-negocio-09",
+      "cat": "negocio",
+      "topic": "Comunicação com executivos",
+      "kind": "quiz",
+      "mode": "bolso",
+      "q": "Regra de bolso: quantos slides cabem em 10 minutos com a diretoria?",
+      "opts": [
+        "De 5 a 7 slides, cerca de 1,5 a 2 minutos cada, e o resto vai para o apêndice.",
+        "De 20 a 25 slides.",
+        "De 30 a 40 slides.",
+        "Um único slide com tudo."
+      ],
+      "why": "Diretoria interrompe e discute, então metade do tempo vai para perguntas. Com 10 minutos, 5 a 7 slides dão tempo para a mensagem, as evidências e a decisão. Detalhe técnico fica no apêndice.",
+      "pro": "Em 10 minutos com diretoria eu uso de 5 a 7 slides e deixo o detalhe no apêndice."
+    },
+    {
+      "id": "d20261129-negocio-10",
+      "cat": "negocio",
+      "topic": "Comunicação com executivos",
+      "kind": "flip",
+      "mode": "entrevista",
+      "q": "Como você explica a incerteza de uma previsão a um executivo sem perder a confiança dele?",
+      "ans": "Dou um número e uma faixa, em linguagem de negócio. Por exemplo: \"Esperamos vender 10 mil unidades; em 9 de cada 10 cenários fica entre 8 e 12 mil.\" Mostro o que cada ponta da faixa muda na decisão, como estoque e caixa, e o que reduz a incerteza. A incerteza declarada aumenta a confiança, porque ele sabe que você mediu o risco.",
+      "pro": "Eu apresento a previsão com faixa e mostro o que cada ponta muda na decisão."
+    },
+    {
+      "id": "d20261129-negocio-11",
+      "cat": "negocio",
+      "topic": "Revisão de código e de análises",
+      "kind": "quiz",
+      "mode": "trabalho",
+      "ctx": {
+        "who": "Analista júnior",
+        "say": "Pode aprovar o PR? O notebook mostra +12% de conversão no teste."
+      },
+      "q": "Qual a melhor resposta no PR?",
+      "opts": [
+        "Antes de aprovar peço três coisas: tamanho da amostra e intervalo (+12% pode ser ±10), checagem de SRM e a query reproduzível no repositório. Deixei os comentários; com isso, aprovo.",
+        "Aprovado, +12% é ótimo resultado.",
+        "Não aprovo, análise de notebook não é confiável.",
+        "Aprovo, mas só se você refizer tudo em outra linguagem."
+      ],
+      "why": "Revisão de análise confere se a conclusão sustenta: incerteza (intervalo), validade do experimento (SRM) e reprodutibilidade. Feedback concreto e com critério de saída ensina e destrava.",
+      "pro": "Em revisão de análise eu peço intervalo, checagem de SRM e código reproduzível antes de aprovar um número."
+    },
+    {
+      "id": "d20261129-negocio-12",
+      "cat": "negocio",
+      "topic": "Revisão de código e de análises",
+      "kind": "chain",
+      "mode": "entrevista",
+      "ctx": {
+        "who": "Head de dados",
+        "say": "Você agora revisa as análises do time. Como você faz?"
+      },
+      "steps": [
+        {
+          "q": "O que você confere ao revisar uma análise de um colega?",
+          "opts": [
+            "Reproduzo do zero, confiro grão e filtros e testo se a conclusão resiste a premissas razoáveis diferentes.",
+            "Leio só o resumo e as conclusões.",
+            "Confiro apenas a formatação dos gráficos.",
+            "Aprovo se a pessoa for sênior."
+          ],
+          "why": "Revisão boa tenta quebrar a conclusão: reproduz, confere o grão dos dados e varia premissas."
+        },
+        {
+          "q": "Você achou um erro de JOIN que muda o resultado de +12% para +4%. Como comunica?",
+          "opts": [
+            "Em conversa direta e objetiva: mostro a evidência, o efeito no número e a correção sugerida, sem culpar, e combinamos um teste para não repetir.",
+            "Publico a correção no canal geral.",
+            "Corrijo em silêncio.",
+            "Aviso o gestor antes de falar com a pessoa."
+          ],
+          "why": "Feedback técnico e privado, com evidência e solução, mantém a confiança e melhora o processo."
+        },
+        {
+          "q": "Como evitar virar gargalo nas revisões?",
+          "opts": [
+            "PRs pequenos, checklist, automação do que a máquina pega (lint, testes) e minha revisão focada em decisões e riscos.",
+            "Revisar tudo pessoalmente.",
+            "Aprovar sem ler quando estiver ocupado.",
+            "Centralizar as revisões em uma sexta-feira."
+          ],
+          "why": "Automatizar o mecânico e reservar o humano para risco e decisão escala a revisão."
+        }
+      ],
+      "pro": "Eu revisto reproduzindo, conferindo o grão e apontando o erro com evidência e solução, sem culpar a pessoa."
+    },
+    {
+      "id": "d20261129-negocio-13",
+      "cat": "negocio",
+      "topic": "Revisão de código e de análises",
+      "kind": "quiz",
+      "mode": "codigo",
+      "q": "Que problema silencioso este código pode ter ao calcular a conversão?",
+      "code": "df = pedidos.merge(clientes, on='cliente_id')\nconv = df[df.pago].shape[0] / df.shape[0]\nprint(round(conv, 3))",
+      "opts": [
+        "O merge não valida a cardinalidade: duplicatas em clientes inflam as linhas e pedidos sem cliente somem; usar validate=\"many_to_one\" e conferir as contagens.",
+        "df.pago deveria ser df[\"pago\"] em todos os casos.",
+        "shape[0] é lento demais.",
+        "on aceita apenas listas."
+      ],
+      "why": "Merge padrão é inner: pedidos sem cliente saem do denominador. Se clientes tiver cliente_id repetido, cada pedido se multiplica. O parâmetro validate falha de forma explícita quando a cardinalidade não é a esperada.",
+      "pro": "Em todo merge eu uso validate e comparo as contagens antes e depois, porque o erro é silencioso."
+    },
+    {
+      "id": "d20261129-negocio-14",
+      "cat": "negocio",
+      "topic": "Revisão de código e de análises",
+      "kind": "quiz",
+      "mode": "bolso",
+      "q": "Um teste A/B em página madura (conversão base de 3%) mostra +40% de conversão. Qual a primeira reação de um revisor sênior?",
+      "opts": [
+        "Desconfiar (lei de Twyman): checar SRM, eventos duplicados e erro de medição antes de celebrar, pois ganhos de 1% a 5% são o normal em páginas maduras.",
+        "Celebrar e escalar imediatamente.",
+        "Só aumentar a amostra.",
+        "Descartar o teste."
+      ],
+      "why": "Resultados muito grandes em produto maduro costumam ser erro de medição: SRM, evento contado duas vezes ou filtro. A regra é inverter o ônus: quanto mais bonito o número, mais se procura o erro, sem descartar a possibilidade de ser real.",
+      "pro": "Se um resultado parece bom demais, eu procuro o erro primeiro, e só depois comemoro."
+    },
+    {
+      "id": "d20261129-negocio-15",
+      "cat": "negocio",
+      "topic": "Revisão de código e de análises",
+      "kind": "flip",
+      "mode": "entrevista",
+      "q": "Qual seu checklist ao revisar o PR de um modelo antes de ir para produção?",
+      "ans": "Confiro o objetivo e a métrica ligada ao negócio, a divisão de dados (sem vazamento e com teste temporal), a baseline, a reprodutibilidade (semente, versões, dados) e a análise de erros por segmento. Vejo também testes das funções, monitoramento planejado, custo de inferência e plano de retorno. Se algum item crítico faltar, peço no PR com exemplo concreto, e aprovo quando houver evidência.",
+      "pro": "Eu reviso um modelo conferindo objetivo, vazamento, baseline, reprodutibilidade, análise de erro e plano de monitoramento."
+    },
+    {
+      "id": "d20261129-negocio-16",
+      "cat": "negocio",
+      "topic": "Definir KPIs e métricas de negócio",
+      "kind": "quiz",
+      "mode": "reuniao",
+      "ctx": {
+        "who": "Diretora de produto",
+        "say": "Quero um KPI único de sucesso para o app. Qual?"
+      },
+      "q": "Qual a melhor resposta a diretora de produto sobre \"Quero um KPI único de sucesso para o app…\"?",
+      "opts": [
+        "Um número só vira meta distorcida. Proponho uma métrica norte, usuários ativos semanais que concluíram um pedido (hoje 180 mil), e duas de proteção: retenção em 30 dias e custo de suporte por pedido. Entrego fórmula e dono de cada uma em uma página até quarta.",
+        "Downloads do app, que é o que todo mundo acompanha.",
+        "Satisfação do cliente, medida por pesquisa.",
+        "Quantos KPIs a senhora quiser, vou montar um dashboard com 40 métricas."
+      ],
+      "why": "Uma métrica sozinha pode ser otimizada contra o negócio (lei de Goodhart). Uma norte ligada a valor e métricas de proteção equilibram. Fórmula e dono evitam disputa de definição.",
+      "pro": "Eu proponho uma métrica norte com duas de proteção, cada uma com fórmula e dono definidos."
+    },
+    {
+      "id": "d20261129-negocio-17",
+      "cat": "negocio",
+      "topic": "Definir KPIs e métricas de negócio",
+      "kind": "chain",
+      "mode": "entrevista",
+      "ctx": {
+        "who": "Head de produto",
+        "say": "Vamos acompanhar churn do nosso app de assinatura."
+      },
+      "steps": [
+        {
+          "q": "Como você define a métrica?",
+          "opts": [
+            "Com definição explícita de quem entra, janela e evento, por exemplo, assinante ativo sem cobrança em 30 dias, e denominador claro.",
+            "Como quem cancelou, sem mais detalhe.",
+            "Do jeito que cada área calcular.",
+            "Pelo número de reclamações."
+          ],
+          "why": "Sem quem, quando e denominador, cada área calcula um churn diferente e a reunião vira discussão de número."
+        },
+        {
+          "q": "A meta do time era reduzir churn e o time dificultou o cancelamento. Que nome tem esse fenômeno e como evitar?",
+          "opts": [
+            "Lei de Goodhart: a métrica virou alvo e perdeu o sentido; evito com métricas de proteção (NPS, reclamações) e análise por coorte.",
+            "Sazonalidade, e se resolve com mais dados.",
+            "Viés de seleção.",
+            "Efeito placebo."
+          ],
+          "why": "Quando uma medida vira meta, o time a otimiza de formas indesejadas. Métricas de proteção detectam o dano."
+        },
+        {
+          "q": "Qual a diferença entre indicador de resultado e antecedente?",
+          "opts": [
+            "Resultado (churn) mede tarde; antecedente (uso semanal, por exemplo) muda antes e permite agir a tempo.",
+            "São a mesma coisa.",
+            "Antecedente é sempre financeiro.",
+            "Resultado só serve para auditoria."
+          ],
+          "why": "Churn só aparece depois da saída. Queda de uso semanal alerta antes e permite uma ação de retenção."
+        }
+      ],
+      "pro": "Eu defino cada KPI com quem, janela e denominador, e junto um indicador antecedente e uma métrica de proteção."
+    },
+    {
+      "id": "d20261129-negocio-18",
+      "cat": "negocio",
+      "topic": "Definir KPIs e métricas de negócio",
+      "kind": "quiz",
+      "mode": "codigo",
+      "q": "O dashboard mostra DAU (usuários ativos diários) usando este código. Qual o erro?",
+      "code": "dau = eventos.groupby('data')['user_id'].count()\nprint(dau.tail())",
+      "opts": [
+        "count() conta eventos, não usuários; para DAU é preciso nunique() em user_id.",
+        "Falta um agg() depois do groupby.",
+        "groupby sem sort_values muda o resultado.",
+        "user_id precisa ser texto."
+      ],
+      "why": "Um usuário com 20 eventos no dia entra 20 vezes em count(). nunique() conta usuários distintos por dia, que é a definição de DAU. Sem isso, o KPI mede volume de eventos, e dobra quando o app registra mais cliques.",
+      "pro": "DAU conta usuários distintos por dia, então eu uso nunique e nunca count de eventos."
+    },
+    {
+      "id": "d20261129-negocio-19",
+      "cat": "negocio",
+      "topic": "Definir KPIs e métricas de negócio",
+      "kind": "quiz",
+      "mode": "bolso",
+      "q": "DAU de 120 mil e MAU de 600 mil. Quanto vale a stickiness (DAU/MAU) e como ler?",
+      "opts": [
+        "20%: o usuário ativo abre o app cerca de 6 dias por mês (0,2 × 30), razoável para um app de uso casual.",
+        "0,2%: quase ninguém usa o app.",
+        "500%: cada usuário abre 5 vezes por dia.",
+        "80%: uso diário na maioria dos usuários."
+      ],
+      "why": "120.000/600.000 = 0,2, ou 20%. Multiplicando por 30 dias, são cerca de 6 dias ativos por mês por usuário mensal. Acima de 50% é uso quase diário; apps de uso casual ficam na casa de 10 a 25%.",
+      "pro": "Eu leio DAU/MAU de 20% como uso de uns 6 dias por mês por usuário ativo."
+    },
+    {
+      "id": "d20261129-negocio-20",
+      "cat": "negocio",
+      "topic": "Definir KPIs e métricas de negócio",
+      "kind": "flip",
+      "mode": "entrevista",
+      "q": "Como você escolhe os KPIs de um produto novo?",
+      "ans": "Parto do objetivo do negócio e da proposta de valor: o que é um usuário bem-sucedido? Defino uma métrica norte ligada a esse valor, duas ou três métricas de entrada que o time controla e métricas de proteção contra efeitos colaterais. Cada uma com fórmula, janela, fonte e dono. Valido se consigo medir hoje, reviso a cada trimestre e removo as que ninguém usa para decidir.",
+      "pro": "Eu escolho KPIs a partir do valor para o usuário, com uma métrica norte, entradas controláveis e métricas de proteção."
     }
   ]
 }
